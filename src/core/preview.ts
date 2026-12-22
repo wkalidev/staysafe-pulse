@@ -50,3 +50,45 @@ export function downscaleFrame(
   }
   return { width: outW, height: outH, data: out };
 }
+
+/**
+ * Synthetic test-pattern frame for simulate mode: slowly moving colour bars,
+ * no camera and no person. Lets the self-view and the privacy preview be
+ * tested end to end without a webcam.
+ */
+export function testPattern(width: number, height: number, tMs: number): Thumbnail {
+  const data = new Uint8ClampedArray(width * height * 4);
+  const shift = Math.floor(tMs / 80);
+  const bars = [
+    [214, 240, 72],
+    [143, 211, 255],
+    [255, 140, 170],
+    [40, 48, 80],
+  ];
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const c = bars[Math.floor(((x + shift) % width) / (width / bars.length)) % bars.length]!;
+      const i = (y * width + x) * 4;
+      const shade = 0.55 + 0.45 * (y / height);
+      data[i] = c[0]! * shade;
+      data[i + 1] = c[1]! * shade;
+      data[i + 2] = c[2]! * shade;
+      data[i + 3] = 255;
+    }
+  }
+  return { width, height, data };
+}
+
+/**
+ * Privacy preview: keep the frame's shape (so the outline matches what the SDK
+ * sees) but drop every pixel. Used when "Hide my camera image" is on, so the
+ * camera image never even reaches the window.
+ */
+export function withoutPixels(thumb: Thumbnail): Thumbnail {
+  return { width: thumb.width, height: thumb.height, data: new Uint8ClampedArray(0) };
+}
+
+/** True when a thumbnail carries no image, only its size. */
+export function isPixelFree(thumb: Thumbnail): boolean {
+  return thumb.data.length === 0;
+}

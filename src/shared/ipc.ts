@@ -6,6 +6,7 @@ export const IPC = {
   start: 'vitals:start',
   stop: 'vitals:stop',
   telemetry: 'settings:telemetry',
+  hideCamera: 'settings:hide-camera',
   copy: 'clipboard:write',
   simSpike: 'sim:spike',
   event: 'vitals:event',
@@ -21,6 +22,8 @@ export interface AppInfo {
   platform: string;
   appVersion: string;
   telemetry: boolean;
+  /** "Hide my camera image": the self-view shows only the outline. On by default. */
+  hideCamera: boolean;
 }
 
 export type SourceStatus = 'idle' | 'starting' | 'running' | 'stopping';
@@ -50,6 +53,7 @@ export interface PulseApi {
   start(): Promise<StartResult>;
   stop(): Promise<void>;
   setTelemetry(enabled: boolean): Promise<boolean>;
+  setHideCamera(hide: boolean): Promise<boolean>;
   copyText(text: string): Promise<void>;
   simulateSpike(): void;
   onEvent(listener: (event: VitalsEvent) => void): () => void;

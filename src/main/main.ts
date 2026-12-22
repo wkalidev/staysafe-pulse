@@ -6,6 +6,7 @@ import type { IpcMainEvent, IpcMainInvokeEvent } from 'electron';
 import { DEMO_SCENES, IPC, type AppInfo, type DemoScene, type VitalsEvent } from '../shared/ipc';
 import { SdkSource } from './sdk-source';
 import { SimSource } from './sim-source';
+import { withoutPixels } from '../core/preview';
 import { VitalsController } from './vitals';
 
 const ROOT = app.getAppPath();
@@ -53,9 +54,17 @@ protocol.registerSchemesAsPrivileged([
 
 let win: BrowserWindow | null = null;
 let telemetry = false;
+// "Hide my camera image", on by default: the SDK still gets every frame, but no
+// pixels are sent to the window, only the frame size for the outline.
+let hideCamera = true;
 
 function send(event: VitalsEvent): void {
-  if (win && !win.isDestroyed()) win.webContents.send(IPC.event, event);
+  if (!win || win.isDestroyed()) return;
+  if (event.type === 'preview' && hideCamera) {
+    win.webContents.send(IPC.event, { type: 'preview', ...withoutPixels(event) });
+    return;
+  }
+  win.webContents.send(IPC.event, event);
 }
 
 // --sim-no-chest: simulate a chest out of view, to exercise the pulse-only fallback.
@@ -108,6 +117,7 @@ function registerIpc(): void {
       platform: process.platform,
       appVersion: app.getVersion(),
       telemetry,
+      hideCamera,
     };
   });
   ipcMain.handle(IPC.start, async (event) => {
@@ -123,6 +133,11 @@ function registerIpc(): void {
     telemetry = enabled === true;
     controller.telemetry = telemetry;
     return telemetry;
+  });
+  ipcMain.handle(IPC.hideCamera, (event, hide: unknown) => {
+    if (!fromOurWindow(event)) return hideCamera;
+    hideCamera = hide !== false;
+    return hideCamera;
   });
   ipcMain.handle(IPC.copy, (event, text: unknown) => {
     if (fromOurWindow(event) && typeof text === 'string' && text.length < 10_000) clipboard.writeText(text);

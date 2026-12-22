@@ -1,4 +1,5 @@
 import { ValidationCode } from '../core/hints';
+import { testPattern } from '../core/preview';
 import { createSimulator, type Simulator } from '../core/sim';
 import type { MetricsMode } from '../shared/ipc';
 import type { Emit, StartOptions, VitalsSource } from './source';
@@ -68,6 +69,8 @@ export class SimSource implements VitalsSource {
   private tick(): void {
     if (!this.sim) return;
     const now = Date.now();
+    // A synthetic test pattern stands in for the camera image (no person in it).
+    this.emit({ type: 'preview', ...testPattern(224, 126, now - this.t0) });
     if (this.chestBlocked) {
       this.emit({ type: 'validation', code: ValidationCode.kChestNotVisible, hint: 'simulated chest out of view' });
       return;

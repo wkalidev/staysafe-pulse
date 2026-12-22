@@ -8,6 +8,7 @@ const api: PulseApi = {
   start: () => ipcRenderer.invoke(IPC.start),
   stop: () => ipcRenderer.invoke(IPC.stop),
   setTelemetry: (enabled) => ipcRenderer.invoke(IPC.telemetry, enabled === true),
+  setHideCamera: (hide) => ipcRenderer.invoke(IPC.hideCamera, hide !== false),
   copyText: (text) => ipcRenderer.invoke(IPC.copy, String(text)),
   simulateSpike: () => ipcRenderer.send(IPC.simSpike),
   onEvent: (listener) => {
