@@ -11,6 +11,10 @@
  */
 
 /** One reading as the SDK reports it: a value plus a quality signal. */
+import { RollingMedian, median } from './smoothing';
+
+export { median };
+
 export interface Reading {
   value: number;
   /** Confidence in percent, 0 to 100 (SmartSpectra convention). */
@@ -64,6 +68,8 @@ export interface PressureConfig {
   minBreathingConfidence: number;
   /** Minimum good samples needed to trust a baseline value. */
   minBaselineSamples: number;
+  /** Alerts and the displayed pulse use the median of this many recent stable readings. */
+  pulseSmoothingWindow: number;
 }
 
 export const PULSE_DELTA_MIN = 10;
@@ -84,6 +90,7 @@ export const DEFAULT_CONFIG: Readonly<PressureConfig> = Object.freeze({
   minPulseConfidence: 40,
   minBreathingConfidence: 45,
   minBaselineSamples: 5,
+  pulseSmoothingWindow: 5,
 });
 
 export function clampPulseDelta(value: number): number {
@@ -99,15 +106,6 @@ export function isReliable(reading: Reading | null | undefined, minConfidence: n
   return (reading.confidence ?? 0) >= minConfidence;
 }
 
-export function median(values: readonly number[]): number | null {
-  if (values.length === 0) return null;
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  if (sorted.length % 2 === 1) return sorted[mid] ?? null;
-  const lo = sorted[mid - 1];
-  const hi = sorted[mid];
-  return lo === undefined || hi === undefined ? null : (lo + hi) / 2;
-}
 
 /** Calm baseline = median of the good samples collected during calibration. */
 export function computeBaseline(
@@ -120,10 +118,9 @@ export function computeBaseline(
     if (isReliable(s.pulse, config.minPulseConfidence)) pulses.push(s.pulse.value);
     if (isReliable(s.breathing, config.minBreathingConfidence)) breaths.push(s.breathing.value);
   }
-  const enough = (n: number) => n >= config.minBaselineSamples;
   return {
-    pulse: enough(pulses.length) ? median(pulses) : null,
-    breathing: enough(breaths.length) ? median(breaths) : null,
+    pulse: pulses.length >= config.minBaselineSamples ? median(pulses) : null,
+    breathing: breaths.length >= config.minBaselineSamples ? median(breaths) : null,
     pulseCount: pulses.length,
     breathingCount: breaths.length,
   };
@@ -207,6 +204,10 @@ export interface PressureUpdate {
   breathingHeldMs: number;
   cooldownRemainingMs: number;
   thresholds: Thresholds;
+  /** Smoothed pulse (rolling median of recent stable readings), or null before the first one. */
+  pulse: number | null;
+  /** True when this sample brought a new stable pulse reading. */
+  pulseFresh: boolean;
 }
 
 /**
@@ -216,6 +217,7 @@ export interface PressureUpdate {
 export class PressureMonitor {
   private readonly pulse: ChannelTracker;
   private readonly breathing: ChannelTracker;
+  private readonly smoothPulse: RollingMedian;
   private cooldownUntil = Number.NEGATIVE_INFINITY;
   private flagCount = 0;
   private config: PressureConfig;
@@ -229,6 +231,7 @@ export class PressureMonitor {
     this.config.pulseDeltaBpm = clampPulseDelta(this.config.pulseDeltaBpm);
     this.pulse = new ChannelTracker(this.config.maxGapMs);
     this.breathing = new ChannelTracker(this.config.maxGapMs);
+    this.smoothPulse = new RollingMedian(this.config.pulseSmoothingWindow);
   }
 
   setFlagCount(count: number): void {
@@ -247,9 +250,13 @@ export class PressureMonitor {
     const th = this.thresholds();
     const t = sample.t;
 
+    // Alerts never act on a single reading: only on the median of recent stable ones.
     let pulseHeld = this.pulse.heldAt(t);
-    if (th.pulseOn != null && th.pulseOff != null && isReliable(sample.pulse, this.config.minPulseConfidence)) {
-      pulseHeld = this.pulse.feed(t, sample.pulse.value, th.pulseOn, th.pulseOff);
+    const reading = sample.pulse;
+    const pulseFresh = isReliable(reading, this.config.minPulseConfidence);
+    if (pulseFresh) {
+      const smoothed = this.smoothPulse.push(reading.value);
+      if (th.pulseOn != null && th.pulseOff != null) pulseHeld = this.pulse.feed(t, smoothed, th.pulseOn, th.pulseOff);
     }
 
     let breathingHeld = this.breathing.heldAt(t);
@@ -286,6 +293,8 @@ export class PressureMonitor {
       breathingHeldMs: breathingHeld,
       cooldownRemainingMs: Math.max(0, this.cooldownUntil - t),
       thresholds: th,
+      pulse: this.smoothPulse.value,
+      pulseFresh,
     };
   }
 }

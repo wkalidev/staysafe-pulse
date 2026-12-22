@@ -127,9 +127,10 @@ describe('thresholds', () => {
 describe('PressureMonitor: pulse', () => {
   it('alerts once the pulse stays 15+ bpm above baseline for 10 s', () => {
     const m = new PressureMonitor(BASE);
-    // 20 s calm, then +20 bpm from second 20 onward.
+    // 20 s calm, then +20 bpm from second 20 onward. The median of the last 5
+    // readings crosses the trigger at the third high reading (22 s), so 32 s.
     const { alerts } = run(m, series(40, (i) => (i < 20 ? 71 : 90)));
-    expect(alerts).toEqual([30_000]);
+    expect(alerts).toEqual([32_000]);
   });
 
   it('does not alert on a short spike', () => {
@@ -147,15 +148,15 @@ describe('PressureMonitor: pulse', () => {
   it('keeps the hold timer through noise thanks to hysteresis', () => {
     const m = new PressureMonitor(BASE);
     // Hovers around the trigger (85) but never drops below the release level (82).
-    // The first value at or above 85 is at second 6, so the alert lands at 16 s.
+    // The smoothed pulse first reaches 85 at second 10, so the alert lands at 20 s.
     const { alerts } = run(m, series(30, (i) => (i < 5 ? 71 : i % 2 === 0 ? 86 : 83)));
-    expect(alerts).toEqual([16_000]);
+    expect(alerts).toEqual([20_000]);
   });
 
   it('restarts the hold timer when the pulse really comes back down', () => {
     const m = new PressureMonitor(BASE);
-    // 8 s high, 1 s back to 78 (below release), 8 s high again: never 10 s in a row.
-    const { alerts } = run(m, series(17, (i) => (i === 8 ? 78 : 90)));
+    // 8 s high, 3 s back at 78 (below release), 8 s high again: never 10 s in a row.
+    const { alerts } = run(m, series(20, (i) => (i >= 8 && i <= 10 ? 78 : 90)));
     expect(alerts).toEqual([]);
   });
 
@@ -164,6 +165,46 @@ describe('PressureMonitor: pulse', () => {
     expect(run(m, series(30, () => 90)).alerts).toEqual([]);
     m.setPulseDelta(10);
     expect(m.thresholds().pulseOn).toBe(80);
+  });
+});
+
+describe('PressureMonitor: smoothing', () => {
+  it('a single low outlier does not move the smoothed pulse or trigger anything', () => {
+    const m = new PressureMonitor(BASE);
+    const shown: (number | null)[] = [];
+    const alerts: number[] = [];
+    for (const s of series(20, (i) => (i === 10 ? 45 : 72))) {
+      const u = m.update(s);
+      shown.push(u.pulse);
+      if (u.alert || u.pulseElevated) alerts.push(s.t);
+    }
+    expect(shown.every((v) => v === 72)).toBe(true);
+    expect(alerts).toEqual([]);
+  });
+
+  it('never alerts on single high readings, even repeated ones', () => {
+    const m = new PressureMonitor(BASE);
+    // A 110 bpm reading every third second for a minute: never 3 of the last 5.
+    const { alerts, last } = run(m, series(60, (i) => (i % 3 === 0 ? 110 : 72)));
+    expect(alerts).toEqual([]);
+    expect(last?.pulseElevated).toBe(false);
+  });
+
+  it('two outliers in a row do not move the median of five', () => {
+    const m = new PressureMonitor(BASE);
+    const { last } = run(m, series(10, (i) => (i === 8 || i === 9 ? 120 : 72)));
+    expect(last?.pulse).toBe(72);
+  });
+
+  it('reports the smoothed pulse and whether the sample brought a new stable reading', () => {
+    const m = new PressureMonitor(BASE);
+    expect(m.update({ t: 0, pulse: null, breathing: null }).pulse).toBeNull();
+    const a = m.update({ t: 1000, pulse: { value: 70, stable: true }, breathing: null });
+    expect(a).toMatchObject({ pulse: 70, pulseFresh: true });
+    const b = m.update({ t: 2000, pulse: { value: 99, stable: false }, breathing: null });
+    expect(b).toMatchObject({ pulse: 70, pulseFresh: false });
+    const c = m.update({ t: 3000, pulse: { value: 74, stable: true }, breathing: null });
+    expect(c.pulse).toBe(72);
   });
 });
 
