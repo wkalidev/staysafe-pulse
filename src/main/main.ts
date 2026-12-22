@@ -58,7 +58,13 @@ function send(event: VitalsEvent): void {
   if (win && !win.isDestroyed()) win.webContents.send(IPC.event, event);
 }
 
-const controller = new VitalsController(SIMULATE ? new SimSource(send) : new SdkSource(API_KEY, send), send);
+// --sim-no-chest: simulate a chest out of view, to exercise the pulse-only fallback.
+const SIM_NO_CHEST = SIMULATE && process.argv.includes('--sim-no-chest');
+
+const controller = new VitalsController(
+  (emit) => (SIMULATE ? new SimSource(emit, SIM_NO_CHEST) : new SdkSource(API_KEY, emit)),
+  send,
+);
 
 function serveBundle(): void {
   protocol.handle('app', async (request) => {

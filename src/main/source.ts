@@ -1,9 +1,11 @@
-import type { VitalsEvent } from '../shared/ipc';
+import type { MetricsMode, VitalsEvent } from '../shared/ipc';
 
 export type Emit = (event: VitalsEvent) => void;
 
 export interface StartOptions {
   telemetry: boolean;
+  /** 'pulse' requests cardio metrics only, so the chest does not need to be in view. */
+  metrics: MetricsMode;
 }
 
 /** A producer of vital-sign events: the real SDK or the simulator. */

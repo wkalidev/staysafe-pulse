@@ -10,8 +10,12 @@ import { SourceStartError, type Emit, type StartOptions, type VitalsSource } fro
 const PREVIEW_EVERY_MS = 120;
 const PREVIEW_WIDTH = 224;
 
-// ProcessingStatus values from the SDK (stable across versions).
-const STATUS: Record<number, SourceStatus> = { 1: 'idle', 2: 'starting', 3: 'running', 4: 'stopping' };
+// ProcessingStatus values from the SDK (stable across versions). The SDK's own
+// idle is left out: the controller reports idle, with a reason, once a stop is done.
+const STATUS: Record<number, SourceStatus> = { 2: 'starting', 3: 'running', 4: 'stopping' };
+
+// Opt-in diagnostics: PULSE_DEBUG_METRICS=1 logs which fields each metrics packet carries.
+const DEBUG_METRICS = process.env.PULSE_DEBUG_METRICS === '1';
 
 /**
  * Real measurement through the SmartSpectra Node SDK, in the main process.
@@ -32,7 +36,7 @@ export class SdkSource implements VitalsSource {
     return this.sdk != null;
   }
 
-  async start({ telemetry }: StartOptions): Promise<void> {
+  async start({ telemetry, metrics }: StartOptions): Promise<void> {
     if (this.sdk) return;
     if (!this.apiKey) {
       throw new SourceStartError(AppErrorCode.missingApiKey, errorMessage(AppErrorCode.missingApiKey), false);
@@ -48,9 +52,12 @@ export class SdkSource implements VitalsSource {
       throw new SourceStartError(AppErrorCode.sdkUnavailable, errorMessage(AppErrorCode.sdkUnavailable), false);
     }
 
+    const requestedMetrics =
+      metrics === 'pulse' ? [...mod.cardioMetrics] : [...mod.breathingMetrics, ...mod.cardioMetrics];
+    if (DEBUG_METRICS) console.info(`[sdk] start mode=${metrics} requestedMetrics=${requestedMetrics.join(',')}`);
     const sdk = new mod.SmartSpectraSDK({
       apiKey: this.apiKey,
-      requestedMetrics: [...mod.breathingMetrics, ...mod.cardioMetrics],
+      requestedMetrics,
       enableTelemetry: telemetry,
       logLevel: mod.SmartSpectraLogLevel.kWarning,
     });
@@ -63,6 +70,7 @@ export class SdkSource implements VitalsSource {
         console.warn('[sdk] could not decode metrics', err);
         return;
       }
+      if (DEBUG_METRICS) console.info(`[sdk] metrics ${describeShape(decoded)}`);
       const sample = extractSample(decoded as DecodedMetricsLike, Date.now());
       if (sample) this.emit({ type: 'sample', sample });
     });
@@ -107,6 +115,20 @@ export class SdkSource implements VitalsSource {
     }
     await safeDestroy(sdk);
   }
+}
+
+/** Field names and list lengths of a decoded packet, for diagnostics. No values. */
+function describeShape(decoded: unknown): string {
+  if (!decoded || typeof decoded !== 'object') return String(decoded);
+  return Object.entries(decoded as Record<string, unknown>)
+    .map(([key, group]) => {
+      if (!group || typeof group !== 'object') return key;
+      const parts = Object.entries(group as Record<string, unknown>).map(([k, v]) =>
+        Array.isArray(v) ? `${k}[${v.length}]` : k,
+      );
+      return `${key}{${parts.join(' ')}}`;
+    })
+    .join(' ');
 }
 
 async function safeDestroy(sdk: SmartSpectraSDK): Promise<void> {

@@ -1,5 +1,6 @@
 import { ValidationCode } from '../core/hints';
 import { createSimulator, type Simulator } from '../core/sim';
+import type { MetricsMode } from '../shared/ipc';
 import type { Emit, StartOptions, VitalsSource } from './source';
 
 const SAMPLE_EVERY_MS = 500;
@@ -13,15 +14,24 @@ export class SimSource implements VitalsSource {
   private pending: NodeJS.Timeout[] = [];
   private sim: Simulator | null = null;
   private t0 = 0;
+  private metrics: MetricsMode = 'full';
 
-  constructor(private readonly emit: Emit) {}
+  /**
+   * @param noChest Act like the real SDK with the chest out of view: while
+   *   breathing is requested, report chest-not-visible and produce no samples.
+   */
+  constructor(
+    private readonly emit: Emit,
+    private readonly noChest = false,
+  ) {}
 
   get active(): boolean {
     return this.timer != null || this.pending.length > 0;
   }
 
-  async start(_options: StartOptions): Promise<void> {
+  async start({ metrics }: StartOptions): Promise<void> {
     if (this.active) return;
+    this.metrics = metrics;
     this.sim = createSimulator({ seed: Date.now() & 0xffff });
     this.t0 = Date.now();
     this.emit({ type: 'status', status: 'starting' });
@@ -45,11 +55,20 @@ export class SimSource implements VitalsSource {
     this.sim?.triggerSpike(Date.now() - this.t0);
   }
 
+  private get chestBlocked(): boolean {
+    return this.noChest && this.metrics === 'full';
+  }
+
   private tick(): void {
     if (!this.sim) return;
     const now = Date.now();
+    if (this.chestBlocked) {
+      this.emit({ type: 'validation', code: ValidationCode.kChestNotVisible, hint: 'simulated chest out of view' });
+      return;
+    }
     const sample = this.sim.sample(now - this.t0);
-    this.emit({ type: 'sample', sample: { ...sample, t: now } });
+    const breathing = this.metrics === 'pulse' ? null : sample.breathing;
+    this.emit({ type: 'sample', sample: { ...sample, breathing, t: now } });
   }
 
   private later(ms: number, fn: () => void): void {

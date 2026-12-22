@@ -24,6 +24,8 @@ export interface AppInfo {
 }
 
 export type SourceStatus = 'idle' | 'starting' | 'running' | 'stopping';
+/** What the session measures: pulse and breathing, or pulse only when the chest is out of view. */
+export type MetricsMode = 'full' | 'pulse';
 export type StopReason = 'user' | 'hidden' | 'ended' | 'error';
 
 export interface SourceError {
@@ -36,6 +38,7 @@ export type VitalsEvent =
   | { type: 'sample'; sample: VitalSample }
   | { type: 'validation'; code: number; hint: string }
   | { type: 'status'; status: SourceStatus; reason?: StopReason }
+  | { type: 'mode'; mode: MetricsMode }
   | { type: 'error'; error: SourceError }
   | { type: 'preview'; width: number; height: number; data: Uint8ClampedArray };
 
