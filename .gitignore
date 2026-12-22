@@ -10,3 +10,6 @@ release/
 Thumbs.db
 coverage/
 test-results/
+
+# Local demo recordings, never committed
+demo-takes/
