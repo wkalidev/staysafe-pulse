@@ -9,8 +9,9 @@
   --lime-glow: rgba(214, 240, 72, 0.38);
   --white: #ffffff;
   --text: #eef1fa;
-  --muted: #aab3cc; /* 8.6:1 on navy */
-  --faint: #8790ab; /* 5.4:1 on navy */
+  /* Text colours pass WCAG AA (4.5:1) on every background, including glass on cards: see tests/contrast.test.ts. */
+  --muted: #aab3cc;
+  --faint: #a0a9c3;
   --line: rgba(255, 255, 255, 0.1);
   --glass: rgba(255, 255, 255, 0.045);
   --glass-strong: rgba(255, 255, 255, 0.08);
@@ -763,7 +764,9 @@ ul.clean li .em {
   font-style: italic;
 }
 
-.metric.off {
+/* Dim only the large number and the trend line, so the label and note keep full contrast. */
+.metric.off .num,
+.metric.off .spark {
   opacity: 0.55;
 }
 
