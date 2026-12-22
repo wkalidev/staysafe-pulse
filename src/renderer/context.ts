@@ -1,3 +1,4 @@
+import type { FlagState } from '../core/flags';
 import type { AlertReason, Baseline, VitalSample } from '../core/pressure';
 import type { Hint } from '../core/hints';
 import type { Thumbnail } from '../core/preview';
@@ -44,7 +45,8 @@ export interface ScreenHandle {
 /** In-memory record of one call. Never written to disk. */
 export interface CallRecord {
   startedAt: number;
-  flags: Set<string>;
+  /** Ticked red flags. The alert rule and the summary both read this. */
+  flags: FlagState;
   alerts: number;
   peakPulse: number | null;
   hungUp: boolean;

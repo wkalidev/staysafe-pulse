@@ -123,7 +123,7 @@ export class App implements Ctx {
       baselineBreathing: this.baseline?.breathing ?? null,
       peakPulse: record.peakPulse,
       alerts: record.alerts,
-      flags: [...record.flags],
+      flags: record.flags.ids(),
       hungUp: record.hungUp,
     });
   }

@@ -1,4 +1,4 @@
-import { RED_FLAGS } from '../../core/flags';
+import { FlagState, RED_FLAGS } from '../../core/flags';
 import { hintFor, ValidationCode } from '../../core/hints';
 import { DEFAULT_CONFIG, PressureMonitor, isReliable, type Baseline, type VitalSample } from '../../core/pressure';
 import { formatDuration, signed } from '../../core/summary';
@@ -28,14 +28,19 @@ export interface CallScreen extends ScreenHandle {
 export function callScreen(ctx: Ctx, baseline: Baseline, seed?: CallSeed): CallScreen {
   const record: CallRecord = {
     startedAt: seed?.startedAt ?? Date.now(),
-    flags: new Set(seed?.flags ?? []),
+    flags: new FlagState(seed?.flags ?? []),
     alerts: 0,
     peakPulse: null,
     hungUp: false,
     latestPulse: null,
   };
   const monitor = new PressureMonitor(baseline, { pulseDeltaBpm: ctx.pulseDelta });
-  monitor.setFlagCount(record.flags.size);
+  // The alert rule follows the same flag state the summary reads.
+  monitor.setFlagCount(record.flags.count);
+  record.flags.onChange(() => {
+    monitor.setFlagCount(record.flags.count);
+    renderRule();
+  });
   // Carry the smoothing over from calibration, so the first call reading is not a lone one.
   if (!seed) monitor.seedPulse(ctx.recentPulseReadings());
 
@@ -70,7 +75,7 @@ export function callScreen(ctx: Ctx, baseline: Baseline, seed?: CallSeed): CallS
     const th = monitor.thresholds();
     rule.textContent = `Alert at +${th.pulseDelta} bpm for 10 s`;
     sens.textContent = th.boosted
-      ? `🔔 ${record.flags.size} red flags ticked: alerts are more sensitive now (+${th.pulseDelta} bpm).`
+      ? `🔔 ${record.flags.count} red flags ticked: alerts are more sensitive now (+${th.pulseDelta} bpm).`
       : 'Tick two or more and alerts get more sensitive.';
     sens.classList.toggle('boosted', th.boosted);
   };
@@ -79,21 +84,34 @@ export function callScreen(ctx: Ctx, baseline: Baseline, seed?: CallSeed): CallS
     'div',
     { class: 'flags', role: 'group', 'aria-label': 'Red flags during this call' },
     RED_FLAGS.map((f) => {
+      // A pointer click leaves focus on the checkbox, so a stray Space later
+      // (say, while talking on the phone) would untick it without the user noticing.
+      // After a pointer click we drop focus. Keyboard users keep normal Tab + Space.
+      let byPointer = false;
       const input = h('input', {
         type: 'checkbox',
         value: f.id,
         checked: record.flags.has(f.id),
         on: {
           change: (e) => {
-            const checked = (e.target as HTMLInputElement).checked;
-            if (checked) record.flags.add(f.id);
-            else record.flags.delete(f.id);
-            monitor.setFlagCount(record.flags.size);
-            renderRule();
+            const box = e.target as HTMLInputElement;
+            record.flags.set(f.id, box.checked);
+            if (byPointer) box.blur();
+            byPointer = false;
+          },
+          keydown: (e) => {
+            // Enter never toggles a flag; only an explicit Space on a focused box does.
+            if ((e as KeyboardEvent).key === 'Enter') e.preventDefault();
           },
         },
       });
-      return h('label', { class: 'flag' }, input, em(f.icon), h('span', {}, f.label));
+      return h(
+        'label',
+        { class: 'flag', on: { pointerdown: () => (byPointer = true) } },
+        input,
+        em(f.icon),
+        h('span', {}, f.label),
+      );
     }),
   );
 
