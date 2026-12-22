@@ -26,7 +26,9 @@
     "test": "vitest run --passWithNoTests",
     "test:watch": "vitest",
     "check": "npm run lint && npm run typecheck && npm test",
-    "screenshots": "npm run build && tsx scripts/screenshots.ts"
+    "screenshots": "npm run build && tsx scripts/screenshots.ts",
+    "brand": "tsx scripts/make-brand.ts",
+    "banner": "tsx scripts/make-banner.ts"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.2",

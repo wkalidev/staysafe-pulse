@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<g transform="translate(0 0) scale(1)">
+  <defs>
+    <linearGradient id="icon-tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#18204A"/>
+      <stop offset="1" stop-color="#0C1022"/>
+    </linearGradient>
+    <filter id="icon-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#icon-tile)"/>
+  <rect x="6" y="6" width="500" height="500" rx="110" fill="none" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="4"/>
+  <path d="M178 116C136 116 126 138 126 176V214C126 240 113 256 86 256C113 256 126 272 126 298V336C126 374 136 396 178 396M334 116C376 116 386 138 386 176V214C386 240 399 256 426 256C399 256 386 272 386 298V336C386 374 376 396 334 396" fill="none" stroke="#D6F048" stroke-opacity="0.45" stroke-width="38" stroke-linecap="round" stroke-linejoin="round" filter="url(#icon-glow)"/>
+  <path d="M178 116C136 116 126 138 126 176V214C126 240 113 256 86 256C113 256 126 272 126 298V336C126 374 136 396 178 396M334 116C376 116 386 138 386 176V214C386 240 399 256 426 256C399 256 386 272 386 298V336C386 374 376 396 334 396" fill="none" stroke="#D6F048" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M172 262H206L228 220L256 318L282 166L306 292L322 262H340" fill="none" stroke="#FFFFFF" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>
