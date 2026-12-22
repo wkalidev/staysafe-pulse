@@ -13,7 +13,7 @@
 
 <p>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-D6F048?style=flat-square&labelColor=0C1022"></a>
-  <img alt="Node >= 20" src="https://img.shields.io/badge/node-%E2%89%A520%20(24%20LTS)-D6F048?style=flat-square&logo=nodedotjs&logoColor=white&labelColor=0C1022">
+  <img alt="Node 20+" src="https://img.shields.io/badge/node-20%2B-D6F048?style=flat-square&logo=nodedotjs&logoColor=white&labelColor=0C1022">
   <img alt="Electron 45" src="https://img.shields.io/badge/electron-45-D6F048?style=flat-square&logo=electron&logoColor=white&labelColor=0C1022">
   <a href="https://github.com/Presage-Security/SmartSpectra"><img alt="Presage SmartSpectra" src="https://img.shields.io/badge/Presage-SmartSpectra-D6F048?style=flat-square&labelColor=0C1022"></a>
   <a href="https://dev.to/challenges"><img alt="DEV challenge" src="https://img.shields.io/badge/DEV-challenge-D6F048?style=flat-square&logo=devdotto&logoColor=white&labelColor=0C1022"></a>
