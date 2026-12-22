@@ -32,7 +32,13 @@ export class SimSource implements VitalsSource {
   async start({ metrics }: StartOptions): Promise<void> {
     if (this.active) return;
     this.metrics = metrics;
-    this.sim = createSimulator({ seed: Date.now() & 0xffff });
+    // Like the real SDK: a few wild-but-stable readings, and pulse gaps once
+    // call mode is under way (first at 60 s, then every 40 s, 7 s long).
+    this.sim = createSimulator({
+      seed: Date.now() & 0xffff,
+      outlierRate: 0.06,
+      gaps: { firstAtMs: 60_000, everyMs: 40_000, lengthMs: 7_000 },
+    });
     this.t0 = Date.now();
     this.emit({ type: 'status', status: 'starting' });
     this.later(700, () => {

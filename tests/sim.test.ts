@@ -50,4 +50,31 @@ describe('simulator', () => {
     expect(firstAlertAt).toBeGreaterThan(60_000 + 10_000);
     expect(firstAlertAt).toBeLessThan(60_000 + 25_000);
   });
+
+  it('adds stable outliers and pulse gaps when asked, and the monitor rides through them', () => {
+    const sim = createSimulator({
+      seed: 5,
+      outlierRate: 0.08,
+      gaps: { firstAtMs: 60_000, everyMs: 40_000, lengthMs: 7_000 },
+    });
+    const calib = collect(sim, 0, 45_000, 1000);
+    const baseline = computeBaseline(calib);
+    expect(baseline.pulse).toBeGreaterThan(68);
+    expect(baseline.pulse).toBeLessThan(76);
+    const call = collect(sim, 45_000, 165_000, 1000);
+    const outliers = [...calib, ...call].filter((s) => s.pulse?.stable && Math.abs(s.pulse.value - 72) > 15);
+    expect(outliers.length).toBeGreaterThan(3);
+    const gapped = call.filter((s) => s.pulse == null).map((s) => s.t);
+    expect(gapped).toContain(60_000);
+    expect(gapped).toContain(106_000);
+    expect(gapped).not.toContain(67_000);
+    const monitor = new PressureMonitor(baseline);
+    const alerts = call.filter((s) => monitor.update(s).alert);
+    expect(alerts).toEqual([]);
+  });
+
+  it('keeps outliers and gaps off by default', () => {
+    const all = collect(createSimulator({ seed: 9 }), 0, 120_000, 1000);
+    expect(all.every((s) => s.pulse != null)).toBe(true);
+  });
 });

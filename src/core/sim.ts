@@ -14,6 +14,13 @@ export interface SimulatorOptions {
   calmBreathing?: number;
   /** Share of samples that come back low-confidence, 0..1. */
   lowConfidenceRate?: number;
+  /**
+   * Share of pulse readings that are wild but still marked stable, 0..1.
+   * Real camera readings do this: 53 or 96 bpm in the middle of a calm 72.
+   */
+  outlierRate?: number;
+  /** Periodic stretches with no pulse reading at all, like the real SDK sometimes has. */
+  gaps?: { firstAtMs: number; everyMs: number; lengthMs: number } | null;
 }
 
 export interface Simulator {
@@ -54,6 +61,10 @@ export function createSimulator(opts: SimulatorOptions = {}): Simulator {
   const calmPulse = opts.calmPulse ?? 72;
   const calmBreathing = opts.calmBreathing ?? 14;
   const lowRate = opts.lowConfidenceRate ?? 0.05;
+  const outlierRate = opts.outlierRate ?? 0;
+  const gaps = opts.gaps ?? null;
+  const inGap = (tMs: number) =>
+    gaps != null && tMs >= gaps.firstAtMs && (tMs - gaps.firstAtMs) % gaps.everyMs < gaps.lengthMs;
   let spikeAt: number | null = null;
 
   const noise = (amp: number) => (rand() * 2 - 1) * amp;
@@ -74,9 +85,15 @@ export function createSimulator(opts: SimulatorOptions = {}): Simulator {
       const pulseConf = low ? 15 + rand() * 20 : 62 + rand() * 30;
       const breathConf = low ? 20 + rand() * 20 : 60 + rand() * 30;
       const hrv = Math.max(8, 46 - env * 22 + noise(3));
+      const outlier = rand() < outlierRate;
+      const shown = outlier ? pulse + (rand() < 0.5 ? -1 : 1) * (18 + rand() * 12) : pulse;
       return {
         t: tMs,
-        pulse: { value: round1(pulse), confidence: round1(pulseConf), stable: pulseConf >= 40 },
+        pulse: inGap(tMs)
+          ? null
+          : outlier
+            ? { value: round1(shown), confidence: 65, stable: true }
+            : { value: round1(pulse), confidence: round1(pulseConf), stable: pulseConf >= 40 },
         breathing: { value: round1(breathing), confidence: round1(breathConf), stable: breathConf >= 45 },
         hrv: round1(hrv),
       };
