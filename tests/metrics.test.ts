@@ -59,3 +59,22 @@ describe('downscaleFrame', () => {
     expect(downscaleFrame(new Uint8Array(3), 4, 4, 16, PixelFormat.kRGBA, 2)).toBeNull();
   });
 });
+
+describe('extractSample with the real protobuf decoder', () => {
+  it('reads a Metrics message encoded and decoded by the SDK messages module (pure JS, no native SDK)', async () => {
+    const { Metrics, decodeMetrics } = await import('@smartspectra/node-sdk/messages');
+    const buf = Metrics.encode(
+      Metrics.create({
+        cardio: {
+          pulseRate: [{ value: 88, confidence: 72, stable: true, timestamp: 1 }],
+          hrv: [{ rmssd: 33, stable: true }],
+        },
+        breathing: { rate: [{ value: 17, confidence: 50, stable: true }] },
+      }),
+    ).finish();
+    const sample = extractSample(decodeMetrics(buf), 5);
+    expect(sample?.pulse).toEqual({ value: 88, confidence: 72, stable: true });
+    expect(sample?.breathing?.value).toBe(17);
+    expect(sample?.hrv).toBe(33);
+  });
+});
