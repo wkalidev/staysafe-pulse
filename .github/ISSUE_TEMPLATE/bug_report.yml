@@ -1,0 +1,48 @@
+name: 🐞 Bug report
+description: Something isn't working as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report! Please don't include screenshots with your face or any personal data.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      placeholder: A short description of the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. npm run dev:sim
+        2. Start camera
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode
+      options:
+        - Simulated (npm run dev:sim)
+        - Real SDK (npm start)
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: OS, Node and camera
+      placeholder: Windows 11, Node 24.12, built-in 720p webcam
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error message or logs
+      render: text

@@ -1,0 +1,28 @@
+name: 💡 Idea
+description: Suggest a feature or an improvement.
+labels: [idea]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      placeholder: "During a call I wish I could..."
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Your idea
+    validations:
+      required: true
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Fits the project's rules
+      options:
+        - label: Works only with the consent of the person on camera
+          required: true
+        - label: Does not store or send video, images or vital signs
+          required: true
+        - label: Does not make medical claims
+          required: true
