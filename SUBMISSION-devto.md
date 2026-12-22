@@ -7,7 +7,7 @@ cover_image: https://raw.githubusercontent.com/wkalidev/staysafe-pulse/main/docs
 ai_assisted: true
 ---
 
-*This is a submission for the [Presage SmartSpectra SDK Challenge: Round Two](https://dev.to/challenges).*
+*This is a submission for the [Presage SmartSpectra SDK Challenge: Round Two](https://dev.to/challenges/presage-2026-12-09).*
 
 ## What I Built
 
