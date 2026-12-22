@@ -35,6 +35,8 @@ export function selfView(simulated: boolean): SelfView {
       if (canvas.width !== thumb.width || canvas.height !== thumb.height) {
         canvas.width = thumb.width;
         canvas.height = thumb.height;
+        // Match the box to the camera frame so nothing the SDK sees is cropped away.
+        el.style.aspectRatio = `${thumb.width} / ${thumb.height}`;
       }
       ctx.putImageData(new ImageData(new Uint8ClampedArray(thumb.data), thumb.width, thumb.height), 0, 0);
     },

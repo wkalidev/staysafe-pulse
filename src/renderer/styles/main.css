@@ -494,8 +494,11 @@ ul.clean li .em {
 }
 
 .calib .selfview {
-  aspect-ratio: auto;
-  height: 230px;
+  /* Whole camera frame, never cropped: the box takes the frame's own shape. */
+  height: 250px;
+  width: auto;
+  max-width: 100%;
+  justify-self: center;
 }
 
 .ring {
@@ -718,7 +721,7 @@ ul.clean li .em {
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .selfview .placeholder {
