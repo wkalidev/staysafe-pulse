@@ -34,7 +34,7 @@ Your pulse goes up, and that's when people read out codes and move money.
 ## ✨ How it works
 
 1. 🛡️ **You say yes first.** A consent screen explains what the camera measures and what it never does. The camera stays off until you press *Start camera*.
-2. 🧘 **45 seconds of calm.** You sit, look at the camera and breathe normally. The app takes the median of your pulse and breathing rate as your calm baseline.
+2. 🧘 **45 seconds of calm.** You sit, look at the camera and breathe normally. The first steady reading takes about 20 seconds; the 45-second countdown starts then. The app takes the median of your pulse and breathing rate as your calm baseline.
 3. 📞 **Call mode.** Big live numbers, trends, and a red-flag checklist (*"They asked for a code"*, *"They want me to move money"*…). Ticking two or more flags makes alerts more sensitive.
 4. ✋ **The nudge.** If your pulse stays 15+ bpm above your baseline for 10 seconds, or your breathing stays 30% faster, a full-screen message says: *Don't read out any code. Don't move any money. Hang up and call the number on the back of your card.* A 4-4-6 breathing guide helps you slow down.
 
@@ -148,7 +148,8 @@ A pure, deterministic module. Time comes only from the samples, so the same inpu
 
 | Rule | Default |
 | --- | --- |
-| Baseline | Median pulse and median breathing rate over 45 s, ignoring low-confidence samples (needs ≥ 5 good samples) |
+| Baseline | Median pulse and median breathing rate over 45 s from the first steady reading, ignoring low-confidence samples (pulse needs ≥ 5 steady readings, breathing ≥ 2; with fewer, calibration uses pulse only and says so) |
+| Smoothing | The shown pulse and the alerts use the **median of the last 5 steady readings**, never a single reading. A gap of more than 5 s keeps the last value on screen, dimmed, marked *updating…* |
 | Pulse trigger | ≥ baseline **+15 bpm** (setting: 10 to 25) held for **10 s** |
 | Breathing trigger | ≥ baseline **+30%** held for **10 s** |
 | Red flags | **2 or more** ticked → pulse threshold **−5 bpm** (never below +5) |
@@ -162,7 +163,7 @@ A pure, deterministic module. Time comes only from the samples, so the same inpu
 npm test
 ```
 
-Vitest covers spikes, short spikes, noise around the threshold, low-confidence samples, gaps, cooldown, breathing-only and pulse-only baselines, flag weighting, the simulator going through the real monitor, payload decoding with the SDK's own protobuf messages, validation tips, the summary text, and a wording guard that fails the build if the UI ever uses diagnosis-sounding words. Unit tests never start an SDK session.
+Vitest covers spikes, short spikes, single outliers that must not move the smoothed pulse, noise around the threshold, low-confidence samples, gaps, cooldown, breathing-only and pulse-only baselines, flag weighting, the simulator going through the real monitor, payload decoding with the SDK's own protobuf messages, validation tips, the summary text, and a wording guard that fails the build if the UI ever uses diagnosis-sounding words. Unit tests never start an SDK session.
 
 </details>
 

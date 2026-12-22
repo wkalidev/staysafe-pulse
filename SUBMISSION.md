@@ -43,17 +43,17 @@ Electron 45 + TypeScript, Vite, plain CSS. MIT licensed.
 
 | Signal (from SmartSpectra) | What the app does |
 | --- | --- |
-| **Pulse rate** (`cardio.pulseRate`) | Shown live with a count-up animation, a trend line and the gap to your calm baseline: *"+18 bpm vs your calm baseline"*. |
+| **Pulse rate** (`cardio.pulseRate`) | Smoothed as the median of the last 5 steady readings, so one odd reading never moves it. Shown live with a count-up animation, a trend line and the gap to your calm baseline: *"+18 bpm vs your calm baseline"*. If readings pause, the last value stays, dimmed, marked *updating…*. |
 | **Breathing rate** (`breathing.rate`) | Same treatment, as a percentage over baseline. |
-| **HRV** (`cardio.hrv`, RMSSD) | Shown as a small context number only. Never used to alert. |
+| **HRV** (`cardio.hrv`, RMSSD) | Shown as a small context number only once the SDK sends one. Never used to alert. |
 | **Confidence / stable** | Only samples the SDK marks stable count. Everything else is ignored, so a bad frame can't trigger an alert. |
 | **Validation status** | Turned into friendly tips: *"It's a bit dark. Turn on a light or face a window."*, *"Try to keep your head still for a moment."* |
 | **Errors** | Plain-language banner, with a retry button when the SDK says the error is retryable. |
 
 **The alert logic** lives in a small, pure, fully unit-tested TypeScript module:
 
-- **Baseline:** median pulse and breathing rate over 45 s of calm, ignoring low-confidence samples.
-- **Trigger:** pulse ≥ baseline **+15 bpm** (adjustable 10 to 25) for **10 s**, or breathing ≥ **+30%** for **10 s**.
+- **Baseline:** median pulse and breathing rate over 45 s of calm, ignoring low-confidence samples. If breathing can't be read (fewer than 2 steady readings, or the chest is out of view), it calibrates on pulse only and says so.
+- **Trigger:** smoothed pulse ≥ baseline **+15 bpm** (adjustable 10 to 25) for **10 s**, or breathing ≥ **+30%** for **10 s**.
 - **Your context counts:** a red-flag checklist (*They're rushing me*, *They asked for a code*, *They want me to move money*, *Caller ID says it's my bank*, *They told me not to hang up*). Two or more ticks lower the pulse threshold by 5 bpm.
 - **No flicker:** hysteresis, a gap guard, and a 60 s cooldown.
 
