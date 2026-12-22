@@ -1,5 +1,4 @@
-import type { AlertReason, Baseline, VitalSample } from '../../core/pressure';
-import { DEFAULT_CONFIG, isReliable } from '../../core/pressure';
+import type { AlertReason, Baseline } from '../../core/pressure';
 import { signed } from '../../core/summary';
 import { em, h } from '../ui/dom';
 import { reducedMotion } from '../ui/motion';
@@ -15,7 +14,8 @@ export const BREATH_CYCLES = 3;
 
 export interface AlertOverlay {
   el: HTMLElement;
-  onSample(sample: VitalSample): void;
+  /** A new smoothed pulse value. */
+  onPulse(value: number | null): void;
   close(): void;
 }
 
@@ -161,9 +161,7 @@ export function alertOverlay(o: AlertOptions): AlertOverlay {
 
   return {
     el,
-    onSample(s) {
-      if (isReliable(s.pulse, DEFAULT_CONFIG.minPulseConfidence)) showPulse(s.pulse.value);
-    },
+    onPulse: (v) => showPulse(v),
     close() {
       window.clearTimeout(startTimer);
       window.clearInterval(timer);

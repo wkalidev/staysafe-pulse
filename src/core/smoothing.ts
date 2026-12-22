@@ -17,26 +17,31 @@ export const PULSE_SMOOTHING_WINDOW = 5;
  * even when the SDK marks them stable, and a median ignores a single outlier.
  */
 export class RollingMedian {
-  private readonly values: number[] = [];
+  private readonly values_: number[] = [];
 
   constructor(readonly size: number = PULSE_SMOOTHING_WINDOW) {}
 
   push(value: number): number {
-    this.values.push(value);
-    if (this.values.length > this.size) this.values.shift();
+    this.values_.push(value);
+    if (this.values_.length > this.size) this.values_.shift();
     return this.value as number;
   }
 
   /** Current median, or null before the first value. */
   get value(): number | null {
-    return median(this.values);
+    return median(this.values_);
+  }
+
+  /** The values in the window, oldest first. */
+  get values(): readonly number[] {
+    return [...this.values_];
   }
 
   get count(): number {
-    return this.values.length;
+    return this.values_.length;
   }
 
   reset(): void {
-    this.values.length = 0;
+    this.values_.length = 0;
   }
 }

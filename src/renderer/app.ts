@@ -1,5 +1,6 @@
 import { ValidationCode, hintFor } from '../core/hints';
-import { DEFAULT_CONFIG, clampPulseDelta, type AlertReason, type Baseline } from '../core/pressure';
+import { RollingMedian } from '../core/smoothing';
+import { DEFAULT_CONFIG, clampPulseDelta, isReliable, type AlertReason, type Baseline } from '../core/pressure';
 import type { SessionSummary } from '../core/summary';
 import type { AppInfo, SourceError, StopReason, VitalsEvent } from '../shared/ipc';
 import type { CallRecord, Ctx, ScreenHandle } from './context';
@@ -32,6 +33,8 @@ export class App implements Ctx {
   private hasSample = false;
   /** This camera session measures the pulse alone. Reset when the camera stops. */
   pulseOnly = false;
+  /** Display smoothing, continuous from calibration into call mode. Reset when the camera stops. */
+  private readonly pulseMedian = new RollingMedian();
 
   private readonly main = h('main', { class: 'main', id: 'main' });
   private readonly banner = h('div', { 'aria-live': 'assertive' });
@@ -205,14 +208,18 @@ export class App implements Ctx {
         else if (e.status === 'starting') this.setCamera('starting');
         else if (e.status === 'idle') this.onStopped(e.reason);
         break;
-      case 'sample':
+      case 'sample': {
         if (!this.hasSample) {
           this.hasSample = true;
           this.renderCameraBadge();
         }
+        const reading = e.sample.pulse;
+        const fresh = isReliable(reading, DEFAULT_CONFIG.minPulseConfidence);
+        if (fresh) this.pulseMedian.push(reading.value);
         this.screen?.onSample?.(e.sample);
-        this.overlay?.onSample(e.sample);
+        if (fresh) this.overlay?.onPulse(this.pulseMedian.value);
         break;
+      }
       case 'validation':
         // In pulse-only mode the chest no longer matters, so don't ask to lean back.
         this.screen?.onHint?.(
@@ -261,12 +268,21 @@ export class App implements Ctx {
     this.cameraState = state;
     if (state === 'off') {
       this.hasSample = false;
+      this.pulseMedian.reset();
       this.setPulseOnly(false);
     }
     this.renderCameraBadge();
     this.stopBtn.hidden = state === 'off';
     if (on) this.clearBanner();
     if (changed) this.screen?.onCamera?.(on);
+  }
+
+  get recentPulse(): number | null {
+    return this.pulseMedian.value;
+  }
+
+  recentPulseReadings(): readonly number[] {
+    return this.pulseMedian.values;
   }
 
   private setPulseOnly(on: boolean): void {

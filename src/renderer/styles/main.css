@@ -752,6 +752,17 @@ ul.clean li .em {
   font-size: 15px;
 }
 
+.metric.stale .num {
+  opacity: 0.5;
+  text-shadow: none;
+  transition: opacity 400ms var(--ease);
+}
+
+.metric.stale .delta {
+  color: var(--faint);
+  font-style: italic;
+}
+
 .metric.off {
   opacity: 0.55;
 }

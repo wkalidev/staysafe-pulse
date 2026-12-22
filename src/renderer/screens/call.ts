@@ -11,6 +11,9 @@ import { pulseOnlyNote } from '../ui/pulse-only';
 import { selfView } from '../ui/selfview';
 
 const HISTORY = 120;
+/** After this long without a new steady pulse reading, the shown value is marked as updating. */
+export const PULSE_STALE_MS = 5_000;
+export const STALE_NOTE = 'updating…';
 
 export interface CallSeed {
   history: VitalSample[];
@@ -33,6 +36,8 @@ export function callScreen(ctx: Ctx, baseline: Baseline, seed?: CallSeed): CallS
   };
   const monitor = new PressureMonitor(baseline, { pulseDeltaBpm: ctx.pulseDelta });
   monitor.setFlagCount(record.flags.size);
+  // Carry the smoothing over from calibration, so the first call reading is not a lone one.
+  if (!seed) monitor.seedPulse(ctx.recentPulseReadings());
 
   const pulse = metricCard({ label: 'Pulse', icon: '💓', unit: 'bpm', color: '#D6F048', hero: true, minSpan: 16 });
   const breath = metricCard({
@@ -52,6 +57,7 @@ export function callScreen(ctx: Ctx, baseline: Baseline, seed?: CallSeed): CallS
   breath.setOff(ctx.pulseOnly, 'Not measured');
   const sens = h('p', { class: 'sens' });
   const hrv = h('div', { class: 'v' }, '—');
+  let lastPulseAt: number | null = null;
   const calm = h('div', { class: 'v' }, `${Math.round(baseline.pulse ?? 0)}`);
   const view = selfView(ctx.info.simulated);
 
@@ -90,16 +96,17 @@ export function callScreen(ctx: Ctx, baseline: Baseline, seed?: CallSeed): CallS
   );
 
   const apply = (s: VitalSample, live: boolean) => {
-    const p = s.pulse;
     const b = s.breathing;
-    const goodPulse = isReliable(p, DEFAULT_CONFIG.minPulseConfidence);
     const goodBreath = isReliable(b, DEFAULT_CONFIG.minBreathingConfidence);
-    if (goodPulse) {
-      const v = p.value;
-      pulses.push(v);
+    // Everything shown and the alerts use the smoothed pulse (median of the last 5 steady readings).
+    const update = monitor.update(s);
+    const smooth = update.pulse;
+    if (update.pulseFresh && smooth != null) {
+      pulses.push(smooth);
       if (pulses.length > HISTORY) pulses.shift();
-      record.latestPulse = v;
-      record.peakPulse = record.peakPulse == null ? v : Math.max(record.peakPulse, v);
+      record.latestPulse = smooth;
+      record.peakPulse = record.peakPulse == null ? smooth : Math.max(record.peakPulse, smooth);
+      lastPulseAt = performance.now();
     }
     if (goodBreath) {
       breaths.push(b.value);
@@ -107,12 +114,12 @@ export function callScreen(ctx: Ctx, baseline: Baseline, seed?: CallSeed): CallS
     }
     if (s.hrv != null) hrv.textContent = `${Math.round(s.hrv)} ms`;
 
-    const update = monitor.update(s);
     if (!live) return update;
 
-    if (goodPulse && baseline.pulse != null) {
-      const d = Math.round(p.value - baseline.pulse);
-      pulse.setValue(p.value);
+    if (update.pulseFresh && smooth != null && baseline.pulse != null) {
+      const d = Math.round(smooth - baseline.pulse);
+      pulse.setStale(false, STALE_NOTE);
+      pulse.setValue(smooth);
       pulse.setDelta(`${signed(d)} bpm vs your calm baseline`, d >= 8);
     }
     if (goodBreath && baseline.breathing != null) {
@@ -143,8 +150,22 @@ export function callScreen(ctx: Ctx, baseline: Baseline, seed?: CallSeed): CallS
     hint.set(hintFor(ValidationCode.kOk));
   }
 
+  // Before the first call reading, show the smoothed value carried over from calibration.
+  if (!seed) {
+    const carried = ctx.recentPulse;
+    if (carried != null && baseline.pulse != null) {
+      const d = Math.round(carried - baseline.pulse);
+      pulse.setValue(carried);
+      pulse.setDelta(`${signed(d)} bpm vs your calm baseline`, d >= 8);
+      record.latestPulse = carried;
+      lastPulseAt = performance.now();
+    }
+  }
+
   const clock = window.setInterval(() => {
     timer.textContent = formatDuration(Date.now() - record.startedAt);
+    // A gap in readings keeps the last value, dimmed, never an empty number.
+    if (lastPulseAt != null) pulse.setStale(performance.now() - lastPulseAt > PULSE_STALE_MS, STALE_NOTE);
   }, 500);
 
   const el = h(

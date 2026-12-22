@@ -240,6 +240,11 @@ export class PressureMonitor {
     this.smoothPulse = new RollingMedian(this.config.pulseSmoothingWindow);
   }
 
+  /** Start the smoothing window from recent stable readings (e.g. the end of calibration). */
+  seedPulse(values: readonly number[]): void {
+    for (const v of values) if (Number.isFinite(v) && v > 0) this.smoothPulse.push(v);
+  }
+
   setFlagCount(count: number): void {
     this.flagCount = Math.max(0, Math.floor(count));
   }
