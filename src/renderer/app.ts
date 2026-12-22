@@ -26,6 +26,9 @@ export class App implements Ctx {
   private overlay: AlertOverlay | null = null;
   private call: CallRecord | null = null;
   private starting = false;
+  /** Camera session state as the SDK reports it, and whether any sample arrived yet. */
+  private cameraState: 'on' | 'off' | 'starting' = 'off';
+  private hasSample = false;
 
   private readonly main = h('main', { class: 'main', id: 'main' });
   private readonly banner = h('div', { 'aria-live': 'assertive' });
@@ -61,7 +64,11 @@ export class App implements Ctx {
       this.setCamera('off');
       return false;
     }
-    if (this.info.demo) this.setCamera('on');
+    if (this.info.demo) {
+      // Demo scenes are static screenshots seeded with readings: show them as measuring.
+      this.hasSample = true;
+      this.setCamera('on');
+    }
     return true;
   }
 
@@ -196,6 +203,10 @@ export class App implements Ctx {
         else if (e.status === 'idle') this.onStopped(e.reason);
         break;
       case 'sample':
+        if (!this.hasSample) {
+          this.hasSample = true;
+          this.renderCameraBadge();
+        }
         this.screen?.onSample?.(e.sample);
         this.overlay?.onSample(e.sample);
         break;
@@ -237,12 +248,29 @@ export class App implements Ctx {
     const on = state === 'on';
     const changed = on !== this.cameraOn;
     this.cameraOn = on;
-    this.cameraBadge.className = `badge${on ? ' on' : ''}`;
-    this.cameraBadge.lastChild!.textContent =
-      state === 'starting' ? 'Starting camera…' : on ? (this.info.simulated ? 'Simulated camera on' : 'Camera on') : 'Camera off';
+    this.cameraState = state;
+    if (state === 'off') this.hasSample = false;
+    this.renderCameraBadge();
     this.stopBtn.hidden = state === 'off';
     if (on) this.clearBanner();
     if (changed) this.screen?.onCamera?.(on);
+  }
+
+  /**
+   * The camera can be open while the SDK still has no reading, for example when
+   * the chest is out of frame. Until the first sample, say what it waits for.
+   */
+  private renderCameraBadge(): void {
+    const measuring = this.cameraState === 'on' && this.hasSample;
+    const waiting = this.cameraState !== 'off' && !measuring;
+    this.cameraBadge.className = `badge${measuring ? ' on' : waiting ? ' waiting' : ''}`;
+    this.cameraBadge.lastChild!.textContent = measuring
+      ? this.info.simulated
+        ? 'Simulated camera on'
+        : 'Camera on'
+      : waiting
+        ? 'Waiting for a clear view of you'
+        : 'Camera off';
   }
 
   private showBanner(kind: 'error' | 'info', text: string, action: string | null): void {

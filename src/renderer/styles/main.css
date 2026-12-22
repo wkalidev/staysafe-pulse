@@ -176,6 +176,15 @@ p {
   animation: blink 2s var(--ease) infinite;
 }
 
+.badge.waiting {
+  color: var(--text);
+}
+
+.badge.waiting .dot {
+  background: var(--amber);
+  animation: blink 2s var(--ease) infinite;
+}
+
 .badge.sim {
   background: var(--amber);
   color: #1b1400;
