@@ -56,7 +56,9 @@ export function callScreen(ctx: Ctx, baseline: Baseline, seed?: CallSeed): CallS
   const note = pulseOnlyNote(ctx.pulseOnly);
   breath.setOff(ctx.pulseOnly, 'Not measured');
   const sens = h('p', { class: 'sens' });
-  const hrv = h('div', { class: 'v' }, '—');
+  const hrv = h('div', { class: 'v' });
+  // Hidden until the SDK sends a real HRV value: an empty "—" box only raises questions.
+  const hrvBox = h('div', { class: 'mini', hidden: true }, h('div', { class: 'k' }, 'HRV (RMSSD)'), hrv);
   let lastPulseAt: number | null = null;
   const calm = h('div', { class: 'v' }, `${Math.round(baseline.pulse ?? 0)}`);
   const view = selfView(ctx.info.simulated);
@@ -112,7 +114,10 @@ export function callScreen(ctx: Ctx, baseline: Baseline, seed?: CallSeed): CallS
       breaths.push(b.value);
       if (breaths.length > HISTORY) breaths.shift();
     }
-    if (s.hrv != null) hrv.textContent = `${Math.round(s.hrv)} ms`;
+    if (s.hrv != null && s.hrv > 0) {
+      hrv.textContent = `${Math.round(s.hrv)} ms`;
+      hrvBox.hidden = false;
+    }
 
     if (!live) return update;
 
@@ -224,7 +229,7 @@ export function callScreen(ctx: Ctx, baseline: Baseline, seed?: CallSeed): CallS
         'div',
         { class: 'mini-stats' },
         h('div', { class: 'mini' }, h('div', { class: 'k' }, 'Calm pulse'), calm),
-        h('div', { class: 'mini' }, h('div', { class: 'k' }, 'HRV (RMSSD)'), hrv),
+        hrvBox,
       ),
     ),
   );
