@@ -13,6 +13,7 @@ export const CALIBRATION_MS = 45_000;
 
 export const WAITING_STATUS = 'Reading your pulse, this takes about 20 seconds.';
 export const WAITING_DETAIL = 'The 45-second countdown starts with the first steady reading.';
+export const SWITCHING_STATUS = 'Switching to pulse only. This takes about 20 more seconds.';
 
 export interface CalibrationSeed {
   samples: VitalSample[];
@@ -222,6 +223,8 @@ export function calibrationScreen(ctx: Ctx, seed?: CalibrationSeed): ScreenHandl
     onPulseOnly(on) {
       note.set(on);
       breath.setOff(on, 'Not measured');
+      // The camera session restarts for pulse only, so the first reading takes a little longer.
+      if (on && startedAt == null && !done) status.textContent = SWITCHING_STATUS;
     },
     onCamera(on) {
       // A pause mid-calibration would skew the baseline, so start the window again.
