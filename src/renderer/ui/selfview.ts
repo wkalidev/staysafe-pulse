@@ -1,5 +1,5 @@
 import type { Thumbnail } from '../../core/preview';
-import { em, h } from './dom';
+import { em, h, s } from './dom';
 
 export interface SelfView {
   el: HTMLElement;
@@ -19,7 +19,7 @@ export function selfView(simulated: boolean): SelfView {
     'div',
     { class: 'selfview', role: 'img', 'aria-label': 'Camera self-view' },
     placeholder,
-    h('div', { class: 'face-guide', 'aria-hidden': 'true' }),
+    framingGuide(),
   );
   const ctx = canvas.getContext('2d');
   let mounted = false;
@@ -39,4 +39,23 @@ export function selfView(simulated: boolean): SelfView {
       ctx.putImageData(new ImageData(new Uint8ClampedArray(thumb.data), thumb.width, thumb.height), 0, 0);
     },
   };
+}
+
+/**
+ * Dashed head-and-shoulders outline. Breathing needs the upper chest in view,
+ * so the guide shows where the shoulders and chest should sit, not just a face.
+ */
+function framingGuide(): SVGSVGElement {
+  return s(
+    'svg',
+    { class: 'frame-guide', viewBox: '0 0 160 120', preserveAspectRatio: 'xMidYMax meet', 'aria-hidden': 'true' },
+    // Head
+    s('ellipse', { cx: '80', cy: '37', rx: '17', ry: '21' }),
+    // Neck, shoulders and upper chest, open at the bottom edge of the frame
+    s('path', {
+      d: 'M71 57 L70 66 C52 69 36 76 30 92 L26 120 M89 57 L90 66 C108 69 124 76 130 92 L134 120',
+    }),
+    // Upper-chest zone the SDK watches for breathing
+    s('path', { class: 'chest', d: 'M50 92 Q80 84 110 92 L112 116 Q80 110 48 116 Z' }),
+  );
 }
