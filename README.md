@@ -166,6 +166,16 @@ npm test
 
 Vitest covers spikes, short spikes, single outliers that must not move the smoothed pulse, noise around the threshold, low-confidence samples, gaps, cooldown, breathing-only and pulse-only baselines, flag weighting, the simulator going through the real monitor, payload decoding with the SDK's own protobuf messages, validation tips, the summary text, and a wording guard that fails the build if the UI ever uses diagnosis-sounding words. Unit tests never start an SDK session.
 
+```bash
+npm run test:e2e
+```
+
+Runs the app in simulate mode with Playwright (no camera, no SDK session), ticks two red flags, presses stray Space and Enter keys, and checks the alert rule and the summary still show both flags. CI doesn't launch Electron, so this one runs locally.
+
+### What I tested
+
+Real webcam sessions worked end to end: calibration, call mode, the summary and the privacy preview (Hide my camera image on, no camera pixels sent to the window). This webcam didn't capture a post-exercise pulse rise big enough to fire an alert, so the alert screenshot uses simulated values.
+
 </details>
 
 ## 🙏 Credits

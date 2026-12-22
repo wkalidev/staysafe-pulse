@@ -59,6 +59,10 @@ Electron 45 + TypeScript, Vite, plain CSS. MIT licensed.
 
 **The response is designed to calm you down, not scare you:** a full-width message with three short instructions, a **4-4-6 paced-breathing circle** (in 4 s, hold 4 s, out 6 s, three times), and your live pulse coming back down. Two big buttons: *I hung up* and *False alarm, keep going*. After the call you get a short in-memory summary and an *If this was a scam* checklist.
 
+## What I Tested
+
+Real webcam sessions worked end to end: calibration, call mode, the summary and the privacy preview (Hide my camera image on, no camera pixels sent to the window). This webcam didn't capture a post-exercise pulse rise big enough to fire an alert, so the alert screenshot uses simulated values.
+
 ## Prize Categories
 
 **Best Accessibility or Wellbeing Use.**
