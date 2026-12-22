@@ -2,7 +2,7 @@
  * Captures README screenshots at 1280x800 with Playwright for Electron.
  * Uses --simulate demo scenes only: no camera, no SDK session, no credits.
  *
- *   npm run screenshots            # all scenes into docs/screenshots
+ *   npm run screenshots            # all scenes into docs/screenshots/simulated
  *   npm run screenshots -- call    # one scene
  */
 import { mkdir } from 'node:fs/promises';
@@ -11,7 +11,8 @@ import { _electron as electron } from 'playwright';
 import electronPath from 'electron';
 
 const ALL = ['consent', 'calibration', 'call', 'alert', 'summary'] as const;
-const OUT = path.resolve('docs', 'screenshots');
+// Simulated scenes go to their own folder, so they never replace the real captures in docs/screenshots.
+const OUT = path.resolve('docs', 'screenshots', 'simulated');
 
 async function capture(scene: string): Promise<void> {
   const app = await electron.launch({

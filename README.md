@@ -46,7 +46,7 @@ Your pulse goes up, and that's when people read out codes and move money.
 | **Call mode** | **Pressure alert** |
 | <img src="docs/screenshots/call.png" alt="Call mode" width="460"> | <img src="docs/screenshots/alert.png" alt="Pressure alert with breathing guide" width="460"> |
 
-<sub>These are generated with `npm run screenshots` from simulated demo values (note the <code>SIMULATED DATA</code> badge). Replace them with captures of a real session.</sub>
+<sub>Consent, calibration and call mode are captures of a real session on a laptop webcam, sitting close, so the app fell back to pulse only. No alert fired during that call, so the alert screenshot still comes from simulated demo values (note its <code>SIMULATED DATA</code> badge).</sub>
 
 > [!NOTE]
 > **Privacy & consent**
@@ -96,7 +96,7 @@ npm run dev:sim    # simulated data, no camera, no credits (shows a SIMULATED DA
 | `npm start` | Build and launch the app with the real SDK |
 | `npm run dev:sim` | Same UI with synthetic pulse and breathing. Includes a *Simulate pulse jump* button |
 | `npm run lint` / `typecheck` / `test` | ESLint, TypeScript, Vitest |
-| `npm run screenshots` | Capture the four README screenshots at 1280×800 with Playwright |
+| `npm run screenshots` | Capture simulated demo screenshots at 1280×800 with Playwright, into `docs/screenshots/simulated` |
 | `npm run brand` / `banner` | Regenerate the logo, icons, banner and demo placeholder |
 
 > **Credits:** the free Presage plan has 100 credits (about 50 minutes; 1 credit = 30 s). Use `npm run dev:sim` for UI work and keep real sessions short.
