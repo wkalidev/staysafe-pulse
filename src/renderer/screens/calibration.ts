@@ -1,5 +1,6 @@
 import { hintFor, ValidationCode } from '../../core/hints';
 import { DEFAULT_CONFIG, computeBaseline, isReliable, type VitalSample } from '../../core/pressure';
+import { median, PULSE_SMOOTHING_WINDOW } from '../../core/smoothing';
 import type { Ctx, ScreenHandle } from '../context';
 import { clear, em, h } from '../ui/dom';
 import { hintLine } from '../ui/hint';
@@ -9,6 +10,9 @@ import { progressRing } from '../ui/ring';
 import { selfView } from '../ui/selfview';
 
 export const CALIBRATION_MS = 45_000;
+
+export const WAITING_STATUS = 'Reading your pulse, this takes about 20 seconds.';
+export const WAITING_DETAIL = 'The 45-second countdown starts with the first steady reading.';
 
 export interface CalibrationSeed {
   samples: VitalSample[];
@@ -20,7 +24,8 @@ export function calibrationScreen(ctx: Ctx, seed?: CalibrationSeed): ScreenHandl
   const ringNum = h('div', { class: 'num' }, '45');
   const ringSub = h('div', { class: 'faint' }, 'seconds left');
   ring.center.append(ringNum, ringSub);
-  const status = h('p', { class: 'muted', 'aria-live': 'polite' }, 'Getting a first reading…');
+  const status = h('p', { class: 'muted', 'aria-live': 'polite' }, WAITING_STATUS);
+  const detail = h('p', { class: 'faint small' }, WAITING_DETAIL);
 
   const pulse = metricCard({ label: 'Pulse', icon: '💓', unit: 'bpm', color: '#D6F048', minSpan: 12 });
   const breath = metricCard({ label: 'Breathing', icon: '🌬️', unit: '/min', color: '#8FD3FF', decimals: 0, minSpan: 6 });
@@ -47,6 +52,7 @@ export function calibrationScreen(ctx: Ctx, seed?: CalibrationSeed): ScreenHandl
       h('h2', {}, 'Finding your calm baseline'),
       h('p', { class: 'muted' }, 'Sit comfortably, look at the camera, breathe normally.'),
       status,
+      detail,
     );
     clear(side);
     side.append(view.el, live, note.el, hint.el, h('div', { class: 'row' }, restart));
@@ -57,9 +63,8 @@ export function calibrationScreen(ctx: Ctx, seed?: CalibrationSeed): ScreenHandl
     startedAt = null;
     done = false;
     ring.set(0);
-    ringNum.textContent = '45';
-    status.textContent = 'Getting a first reading…';
     buildMeasuring();
+    renderWaiting();
     ctx.announce('Calibration restarted.');
   };
 
@@ -70,9 +75,33 @@ export function calibrationScreen(ctx: Ctx, seed?: CalibrationSeed): ScreenHandl
       .map((r) => r!.value)
       .slice(-90);
 
+  /** Before the first steady pulse reading: a calm "working on it" ring, no countdown yet. */
+  const renderWaiting = () => {
+    ring.setWaiting(true);
+    ringNum.textContent = '';
+    ringNum.append(em('💓'));
+    ringNum.classList.add('beat');
+    ringSub.textContent = 'reading your pulse';
+    status.textContent = WAITING_STATUS;
+    detail.textContent = WAITING_DETAIL;
+    detail.hidden = false;
+  };
+
+  const startCountdown = () => {
+    ring.setWaiting(false);
+    ringNum.classList.remove('beat');
+    ringNum.textContent = '45';
+    ringSub.textContent = 'seconds left';
+    status.textContent = 'Got a steady reading. Measuring, stay relaxed.';
+    detail.hidden = true;
+    ctx.announce('Got a steady reading. The 45 second calibration has started.');
+  };
+
   const renderLive = (s: VitalSample | undefined) => {
     if (!s) return;
-    if (isReliable(s.pulse, DEFAULT_CONFIG.minPulseConfidence)) pulse.setValue(s.pulse.value);
+    // Show the median of the last 5 steady readings, never a lone reading.
+    const shown = median(trend('pulse', DEFAULT_CONFIG.minPulseConfidence).slice(-PULSE_SMOOTHING_WINDOW));
+    if (shown != null) pulse.setValue(shown);
     if (isReliable(s.breathing, DEFAULT_CONFIG.minBreathingConfidence)) breath.setValue(s.breathing.value);
     pulse.setDelta('Collecting your calm level', false);
     breath.setDelta('Collecting your calm level', false);
@@ -158,11 +187,16 @@ export function calibrationScreen(ctx: Ctx, seed?: CalibrationSeed): ScreenHandl
     const elapsed = performance.now() - startedAt;
     ring.set(elapsed / CALIBRATION_MS);
     ringNum.textContent = String(Math.max(0, Math.ceil((CALIBRATION_MS - elapsed) / 1000)));
-    status.textContent = 'Measuring. Stay relaxed.';
     if (elapsed >= CALIBRATION_MS) finish();
   };
 
   buildMeasuring();
+  if (startedAt == null) renderWaiting();
+  else {
+    ring.setWaiting(false);
+    status.textContent = 'Measuring. Stay relaxed.';
+    detail.hidden = true;
+  }
   renderLive(samples.at(-1));
   if (seed) hint.set(hintFor(ValidationCode.kOk));
   timer = window.setInterval(tick, 250);
@@ -174,7 +208,12 @@ export function calibrationScreen(ctx: Ctx, seed?: CalibrationSeed): ScreenHandl
     el,
     onSample(s) {
       if (done) return;
-      startedAt ??= performance.now();
+      // The countdown starts with the first steady pulse reading, not just any packet.
+      if (startedAt == null) {
+        if (!isReliable(s.pulse, DEFAULT_CONFIG.minPulseConfidence)) return;
+        startedAt = performance.now();
+        startCountdown();
+      }
       samples.push(s);
       renderLive(s);
     },

@@ -532,6 +532,48 @@ ul.clean li .em {
   gap: 2px;
 }
 
+.ring .scan {
+  display: none;
+  stroke: var(--lime);
+  stroke-linecap: round;
+  opacity: 0.7;
+  transform-origin: 60px 60px;
+  filter: drop-shadow(0 0 6px var(--lime-glow));
+}
+
+.ring.waiting .scan {
+  display: block;
+  animation: ring-scan 2.4s linear infinite;
+}
+
+.ring.waiting .bar {
+  opacity: 0;
+}
+
+.ring .center .num.beat {
+  font-size: 46px;
+  text-shadow: none;
+  animation: beat 1.6s ease-in-out infinite;
+}
+
+@keyframes ring-scan {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes beat {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+}
+
 .ring .center .num {
   font-family: var(--mono);
   font-size: 54px;
@@ -1272,4 +1314,9 @@ input[type='range'] {
   .stats {
     grid-template-columns: repeat(2, 1fr);
   }
+}
+
+.calib p.small {
+  font-size: 13px;
+  margin-top: -4px;
 }
