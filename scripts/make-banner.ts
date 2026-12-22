@@ -1,6 +1,5 @@
 /**
- * Generates the README banner and GitHub social preview (1280x640),
- * plus the animated hero placeholder used until the demo video exists.
+ * Generates the README banner and GitHub social preview (1280x640).
  *
  *   npm run banner
  */
@@ -78,37 +77,10 @@ ${chipSvg}
 </svg>`;
 }
 
-/** Animated placeholder: the pulse line draws in, with a "demo coming soon" note. */
-async function demoPlaceholder(): Promise<Buffer> {
-  const w = 960;
-  const h = 480;
-  const head = textPath('inter-800', 'Demo video coming soon', w / 2, 170, 46, { anchor: 'middle', tracking: -0.02 });
-  const sub = textPath('mono-500', 'consent  ·  calibration  ·  call mode  ·  alert', w / 2, 214, 17, {
-    anchor: 'middle',
-  });
-  const total = 36;
-  const frames: Buffer[] = [];
-  for (let i = 0; i < total; i++) {
-    const p = Math.min(1, i / (total * 0.7));
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
-${background(w, h)}
-${markSvg(w / 2 - 36, 38, 72, `d${i}`)}
-<path d="${head.d}" fill="${WHITE}"/>
-<path d="${sub.d}" fill="${LIME}" fill-opacity="0.85"/>
-<path d="${pulseLine(w, 330, 560)}" pathLength="1" stroke-dasharray="1" stroke-dashoffset="${(1 - p).toFixed(3)}" fill="none" stroke="${LIME}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>`;
-    frames.push(await sharp(Buffer.from(svg)).png().toBuffer());
-  }
-  return sharp(frames, { join: { animated: true } })
-    .gif({ delay: frames.map((_, i) => (i === total - 1 ? 1800 : 50)), loop: 0, colours: 64 })
-    .toBuffer();
-}
-
 async function main(): Promise<void> {
   await mkdir('docs', { recursive: true });
   await writeFile('docs/banner.png', await sharp(Buffer.from(bannerSvg())).png({ compressionLevel: 9 }).toBuffer());
-  await writeFile('docs/demo.gif', await demoPlaceholder());
-  console.info('wrote docs/banner.png and docs/demo.gif');
+  console.info('wrote docs/banner.png');
 }
 
 main().catch((err) => {
