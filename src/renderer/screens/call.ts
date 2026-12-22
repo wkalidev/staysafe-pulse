@@ -61,7 +61,7 @@ export function callScreen(ctx: Ctx, baseline: Baseline, seed?: CallSeed): CallS
   const hrvBox = h('div', { class: 'mini', hidden: true }, h('div', { class: 'k' }, 'HRV (RMSSD)'), hrv);
   let lastPulseAt: number | null = null;
   const calm = h('div', { class: 'v' }, `${Math.round(baseline.pulse ?? 0)}`);
-  const view = selfView(ctx.info.simulated);
+  const view = selfView({ simulated: ctx.info.simulated, hidden: () => ctx.hideCamera });
 
   const pulses: number[] = [];
   const breaths: number[] = [];

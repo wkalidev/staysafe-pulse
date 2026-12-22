@@ -10,6 +10,8 @@ export interface Ctx {
   readonly baseline: Baseline | null;
   readonly pulseDelta: number;
   readonly telemetry: boolean;
+  /** "Hide my camera image" (on by default): the self-view shows only the outline. */
+  readonly hideCamera: boolean;
   /** True when this camera session measures the pulse alone (chest out of view). */
   readonly pulseOnly: boolean;
   /** Smoothed pulse for display: median of the last 5 stable readings this camera session. */

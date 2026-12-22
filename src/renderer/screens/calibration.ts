@@ -33,7 +33,7 @@ export function calibrationScreen(ctx: Ctx, seed?: CalibrationSeed): ScreenHandl
   const hint = hintLine('Look at the camera and breathe normally.');
   const note = pulseOnlyNote(ctx.pulseOnly);
   breath.setOff(ctx.pulseOnly, 'Not measured');
-  const view = selfView(ctx.info.simulated);
+  const view = selfView({ simulated: ctx.info.simulated, hidden: () => ctx.hideCamera });
   const side = h('div', { class: 'side' });
   const left = h('section', { class: 'card ring-card' });
 

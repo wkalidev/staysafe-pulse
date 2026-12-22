@@ -4,10 +4,12 @@ import { h } from '../ui/dom';
 export interface SettingsOptions {
   pulseDelta: number;
   telemetry: boolean;
+  hideCamera: boolean;
   simulated: boolean;
   version: string;
   onPulseDelta(value: number): void;
   onTelemetry(enabled: boolean): Promise<boolean>;
+  onHideCamera(hide: boolean): Promise<boolean>;
   onClose(): void;
 }
 
@@ -53,6 +55,21 @@ export function settingsDialog(o: SettingsOptions): HTMLDialogElement {
     },
   });
 
+  const hide = h('input', {
+    id: 'hide-camera',
+    type: 'checkbox',
+    role: 'switch',
+    class: 'switch',
+    checked: o.hideCamera,
+    'aria-describedby': 'hide-camera-help',
+    on: {
+      change: async (e) => {
+        const box = e.target as HTMLInputElement;
+        box.checked = await o.onHideCamera(box.checked);
+      },
+    },
+  });
+
   const close = h('button', { class: 'btn primary', type: 'button', on: { click: () => dlg.close() } }, 'Done');
 
   const dlg = h(
@@ -68,6 +85,16 @@ export function settingsDialog(o: SettingsOptions): HTMLDialogElement {
         h('div', { class: 'top' }, h('label', { for: 'pulse-delta' }, 'Alert sensitivity'), deltaOut),
         range,
         ruleText,
+      ),
+      h(
+        'div',
+        { class: 'setting' },
+        h('div', { class: 'top' }, h('label', { for: 'hide-camera' }, 'Hide my camera image'), hide),
+        h(
+          'p',
+          { class: 'small-print', id: 'hide-camera-help' },
+          'On by default. The self-view shows only the outline, never your image, so screen shares and screenshots stay private. The camera still measures as usual.',
+        ),
       ),
       h(
         'div',

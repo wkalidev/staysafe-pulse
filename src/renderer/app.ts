@@ -22,6 +22,7 @@ export class App implements Ctx {
   baseline: Baseline | null = null;
   pulseDelta: number = DEFAULT_CONFIG.pulseDeltaBpm;
   telemetry: boolean;
+  hideCamera: boolean;
 
   private screen: ScreenHandle | null = null;
   private screenName: ScreenName = 'consent';
@@ -52,6 +53,7 @@ export class App implements Ctx {
     private readonly root: HTMLElement,
   ) {
     this.telemetry = info.telemetry;
+    this.hideCamera = info.hideCamera !== false;
     document.body.classList.add(`platform-${info.platform}`);
     this.root.append(this.header(), this.main, this.footer(), this.live);
     window.pulse.onEvent((e) => this.onEvent(e));
@@ -134,6 +136,7 @@ export class App implements Ctx {
     const dlg = settingsDialog({
       pulseDelta: this.pulseDelta,
       telemetry: this.telemetry,
+      hideCamera: this.hideCamera,
       simulated: this.info.simulated,
       version: this.info.appVersion,
       onPulseDelta: (v) => {
@@ -145,6 +148,11 @@ export class App implements Ctx {
         this.screen?.onSettings?.();
         this.announce(this.telemetry ? 'Telemetry turned on.' : 'Telemetry turned off.');
         return this.telemetry;
+      },
+      onHideCamera: async (hide) => {
+        this.hideCamera = await window.pulse.setHideCamera(hide);
+        this.announce(this.hideCamera ? 'Camera image hidden.' : 'Camera image shown.');
+        return this.hideCamera;
       },
       onClose: () => this.screen?.onSettings?.(),
     });
