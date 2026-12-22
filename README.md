@@ -3,7 +3,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/logo-light.svg">
-  <img alt="Stay Safe Pulse" src="assets/logo.svg" width="460">
+  <img alt="Stay Safe Pulse" src="assets/logo-dark.png" width="460">
 </picture>
 
 <h3>Stay Safe Pulse</h3>
