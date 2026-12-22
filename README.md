@@ -46,11 +46,12 @@ Your pulse goes up, and that's when people read out codes and move money.
 | **Call mode** | **Pressure alert** |
 | <img src="docs/screenshots/call.png" alt="Call mode" width="460"> | <img src="docs/screenshots/alert.png" alt="Pressure alert with breathing guide" width="460"> |
 
-<sub>Consent, calibration and call mode are captures of a real session on a laptop webcam, sitting close, so the app fell back to pulse only. No alert fired during that call, so the alert screenshot still comes from simulated demo values (note its <code>SIMULATED DATA</code> badge).</sub>
+<sub>Consent, calibration and call mode are captures of a real webcam session with <b>Hide my camera image</b> on (the default), so the self-view shows only the outline. No alert fired in that session, so the alert screenshot still comes from simulated demo values (note its <code>SIMULATED DATA</code> badge).</sub>
 
 > [!NOTE]
 > **Privacy & consent**
 > - The camera opens only after you press **Start camera**, on every launch. **Stop camera** is always one click away.
+> - **Hide my camera image** is on by default: the self-view shows only a dashed outline, and the camera image never even reaches the window. Screen shares and screenshots stay private. The SDK still measures from the camera as usual.
 > - **Nothing is recorded or stored.** No video or images are saved or sent. The SDK computes your pulse and breathing on-device, and this app never sends those values anywhere.
 > - The SDK does talk to Presage's servers to check the API key and count credit usage. Per Presage's docs, no raw video or vital-sign values are sent.
 > - The baseline and the call summary live in memory only and are gone when you close the app. There is nothing to delete.
@@ -68,7 +69,7 @@ Your pulse goes up, and that's when people read out codes and move money.
 | **Validation hints** | `validationStatus` codes become friendly tips: *"It's a bit dark. Turn on a light or face a window."*, *"Try to keep your head still for a moment."* |
 | **Errors** | `error` events show a plain-language banner. Retryable errors get a *Try again* button. Every error also tears the session down. |
 | **Lifecycle** | `stopAsync()` + `destroy()` whenever call mode ends, the window is minimized or hidden, the computer sleeps or locks, or the app quits. No credits burn in the background. |
-| **Self-view** | `videoOutput` frames are downscaled and mirrored in the main process into a small thumbnail (best effort). |
+| **Self-view** | `videoOutput` frames are downscaled and mirrored in the main process into a small thumbnail (best effort). With *Hide my camera image* on (the default), only the frame size is sent to the window, never pixels. |
 
 Why not the renderer bridge (`/main`, `/preload`, `/renderer`)? It takes the API key in the renderer. Here the key is read from `.env` by the main process and never crosses into the window.
 
