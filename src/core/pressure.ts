@@ -66,8 +66,10 @@ export interface PressureConfig {
   minPulseConfidence: number;
   /** Confidence floor for breathing samples when `stable` is missing. */
   minBreathingConfidence: number;
-  /** Minimum good samples needed to trust a baseline value. */
+  /** Minimum stable pulse readings needed to trust the pulse baseline. */
   minBaselineSamples: number;
+  /** Minimum stable breathing readings for the breathing baseline. Breathing comes much more rarely. */
+  minBreathingBaselineSamples: number;
   /** Alerts and the displayed pulse use the median of this many recent stable readings. */
   pulseSmoothingWindow: number;
 }
@@ -90,6 +92,7 @@ export const DEFAULT_CONFIG: Readonly<PressureConfig> = Object.freeze({
   minPulseConfidence: 40,
   minBreathingConfidence: 45,
   minBaselineSamples: 5,
+  minBreathingBaselineSamples: 2,
   pulseSmoothingWindow: 5,
 });
 
@@ -110,7 +113,10 @@ export function isReliable(reading: Reading | null | undefined, minConfidence: n
 /** Calm baseline = median of the good samples collected during calibration. */
 export function computeBaseline(
   samples: readonly VitalSample[],
-  config: Pick<PressureConfig, 'minPulseConfidence' | 'minBreathingConfidence' | 'minBaselineSamples'> = DEFAULT_CONFIG,
+  config: Pick<
+    PressureConfig,
+    'minPulseConfidence' | 'minBreathingConfidence' | 'minBaselineSamples' | 'minBreathingBaselineSamples'
+  > = DEFAULT_CONFIG,
 ): Baseline {
   const pulses: number[] = [];
   const breaths: number[] = [];
@@ -120,7 +126,7 @@ export function computeBaseline(
   }
   return {
     pulse: pulses.length >= config.minBaselineSamples ? median(pulses) : null,
-    breathing: breaths.length >= config.minBaselineSamples ? median(breaths) : null,
+    breathing: breaths.length >= config.minBreathingBaselineSamples ? median(breaths) : null,
     pulseCount: pulses.length,
     breathingCount: breaths.length,
   };

@@ -89,12 +89,21 @@ describe('computeBaseline', () => {
     expect(computeBaseline(samples).pulse).toBe(72);
   });
 
-  it('returns null when there are too few good samples', () => {
+  it('needs 5 stable pulse readings but only 2 stable breathing readings', () => {
     const samples = series(20, () => 72, () => 14, (i) => (i < 4 ? 80 : 5));
     const b = computeBaseline(samples);
     expect(b.pulse).toBeNull();
-    expect(b.breathing).toBeNull();
     expect(b.pulseCount).toBe(4);
+    expect(b.breathing).toBe(14);
+    expect(b.breathingCount).toBe(4);
+  });
+
+  it('calibrates on pulse only when fewer than 2 stable breathing readings arrive', () => {
+    const samples = series(20, () => 72, (i) => (i === 3 ? 14 : null));
+    const b = computeBaseline(samples);
+    expect(b.pulse).toBe(72);
+    expect(b.breathing).toBeNull();
+    expect(b.breathingCount).toBe(1);
   });
 });
 
