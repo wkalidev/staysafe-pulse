@@ -20,6 +20,8 @@
   <a href="https://github.com/wkalidev/staysafe-pulse/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/wkalidev/staysafe-pulse/ci.yml?branch=main&style=flat-square&label=CI&labelColor=0C1022"></a>
 </p>
 
+<p><a href="https://www.youtube.com/watch?v=5RhAiOIG0wQ"><b>▶ Watch the demo video</b></a></p>
+
 </div>
 
 Phone scams run on pressure: *"your account will be frozen in 10 minutes"*, *"read me the code we just sent you"*.
@@ -27,8 +29,7 @@ Your pulse goes up, and that's when people read out codes and move money.
 **Stay Safe Pulse** sits on your screen during a suspicious call and gives you a calm, clear nudge to stop and hang up.
 
 <p align="center">
-  <img alt="Demo" src="docs/demo.gif" width="760">
-  <!-- Replace docs/demo.gif with a short screen recording of the real app. -->
+  <a href="https://www.youtube.com/watch?v=5RhAiOIG0wQ"><img alt="Demo video: Stay Safe Pulse in simulate mode, from calibration to a pressure alert" src="https://img.youtube.com/vi/5RhAiOIG0wQ/maxresdefault.jpg" width="760"></a>
 </p>
 
 ## ✨ How it works

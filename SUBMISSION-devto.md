@@ -26,7 +26,7 @@ It doesn't diagnose anything. It doesn't watch anyone else. It just notices a ch
 
 ## Demo
 
-{{VIDEO_URL}}
+{% embed https://www.youtube.com/watch?v=5RhAiOIG0wQ %}
 
 | Consent | Calibration |
 | :---: | :---: |

@@ -24,8 +24,7 @@ It never diagnoses anything and never watches anyone else. It's a personal nudge
 
 ## Demo
 
-<!-- Paste your video link on its own line so DEV embeds it. -->
-🎥 **Video:** _link coming soon_
+🎥 **Video:** https://www.youtube.com/watch?v=5RhAiOIG0wQ
 
 | Consent | Calibration |
 | :---: | :---: |
