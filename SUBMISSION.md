@@ -29,9 +29,9 @@ It never diagnoses anything and never watches anyone else. It's a personal nudge
 
 | Consent | Calibration |
 | :---: | :---: |
-| ![Consent screen](https://raw.githubusercontent.com/wkalidev/staysafe-pulse/main/docs/screenshots/consent.png) | ![Calibration](https://raw.githubusercontent.com/wkalidev/staysafe-pulse/main/docs/screenshots/calibration.png) |
+| ![Consent screen](https://raw.githubusercontent.com/wkalidev/staysafe-pulse/main/docs/screenshots/consent.png) | ![Calibration](https://raw.githubusercontent.com/wkalidev/staysafe-pulse/main/docs/screenshots/calibration-v2.png) |
 | **Call mode** | **Pressure alert** |
-| ![Call mode](https://raw.githubusercontent.com/wkalidev/staysafe-pulse/main/docs/screenshots/call.png) | ![Alert](https://raw.githubusercontent.com/wkalidev/staysafe-pulse/main/docs/screenshots/alert.png) |
+| ![Call mode](https://raw.githubusercontent.com/wkalidev/staysafe-pulse/main/docs/screenshots/call-v2.png) | ![Alert](https://raw.githubusercontent.com/wkalidev/staysafe-pulse/main/docs/screenshots/alert.png) |
 
 ## Code
 

@@ -42,9 +42,9 @@ Your pulse goes up, and that's when people read out codes and move money.
 
 | Consent | Calibration |
 | :---: | :---: |
-| <img src="docs/screenshots/consent.png" alt="Consent screen" width="460"> | <img src="docs/screenshots/calibration.png" alt="Calibration screen" width="460"> |
+| <img src="docs/screenshots/consent.png" alt="Consent screen" width="460"> | <img src="docs/screenshots/calibration-v2.png" alt="Calibration screen" width="460"> |
 | **Call mode** | **Pressure alert** |
-| <img src="docs/screenshots/call.png" alt="Call mode" width="460"> | <img src="docs/screenshots/alert.png" alt="Pressure alert with breathing guide" width="460"> |
+| <img src="docs/screenshots/call-v2.png" alt="Call mode" width="460"> | <img src="docs/screenshots/alert.png" alt="Pressure alert with breathing guide" width="460"> |
 
 <sub>Consent, calibration and call mode are captures of a real webcam session with <b>Hide my camera image</b> on (the default), so the self-view shows only the outline. No alert fired in that session, so the alert screenshot still comes from simulated demo values (note its <code>SIMULATED DATA</code> badge).</sub>
 
