@@ -7,6 +7,7 @@ import { em, h } from '../ui/dom';
 import { hintLine } from '../ui/hint';
 import { icons } from '../ui/icons';
 import { metricCard } from '../ui/metric';
+import { pulseOnlyNote } from '../ui/pulse-only';
 import { selfView } from '../ui/selfview';
 
 const HISTORY = 120;
@@ -47,6 +48,8 @@ export function callScreen(ctx: Ctx, baseline: Baseline, seed?: CallSeed): CallS
   const rule = h('span', { class: 'faint' });
   const timer = h('span', { class: 'mono faint' }, '0:00');
   const hint = hintLine('Keep your face in view during the call.');
+  const note = pulseOnlyNote(ctx.pulseOnly);
+  breath.setOff(ctx.pulseOnly, 'Not measured');
   const sens = h('p', { class: 'sens' });
   const hrv = h('div', { class: 'v' }, '—');
   const calm = h('div', { class: 'v' }, `${Math.round(baseline.pulse ?? 0)}`);
@@ -168,6 +171,7 @@ export function callScreen(ctx: Ctx, baseline: Baseline, seed?: CallSeed): CallS
         h(
           'div',
           { class: 'stack' },
+          note.el,
           hint.el,
           h(
             'div',
@@ -220,6 +224,10 @@ export function callScreen(ctx: Ctx, baseline: Baseline, seed?: CallSeed): CallS
     },
     onHint: (hnt) => hint.set(hnt),
     onPreview: (t) => view.draw(t),
+    onPulseOnly(on) {
+      note.set(on);
+      breath.setOff(on, 'Not measured');
+    },
     onSettings() {
       monitor.setPulseDelta(ctx.pulseDelta);
       renderRule();

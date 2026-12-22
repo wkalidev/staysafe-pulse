@@ -10,6 +10,8 @@ export interface Ctx {
   readonly baseline: Baseline | null;
   readonly pulseDelta: number;
   readonly telemetry: boolean;
+  /** True when this camera session measures the pulse alone (chest out of view). */
+  readonly pulseOnly: boolean;
   startCamera(): Promise<boolean>;
   stopCamera(): Promise<void>;
   setBaseline(baseline: Baseline): void;
@@ -28,6 +30,7 @@ export interface ScreenHandle {
   onHint?(hint: Hint): void;
   onPreview?(thumb: Thumbnail): void;
   onCamera?(on: boolean): void;
+  onPulseOnly?(on: boolean): void;
   onSettings?(): void;
   destroy?(): void;
 }

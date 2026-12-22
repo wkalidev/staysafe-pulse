@@ -1,4 +1,4 @@
-import { hintFor } from '../core/hints';
+import { ValidationCode, hintFor } from '../core/hints';
 import { DEFAULT_CONFIG, clampPulseDelta, type AlertReason, type Baseline } from '../core/pressure';
 import type { SessionSummary } from '../core/summary';
 import type { AppInfo, SourceError, StopReason, VitalsEvent } from '../shared/ipc';
@@ -11,6 +11,7 @@ import { settingsDialog } from './screens/settings';
 import { summaryScreen } from './screens/summary';
 import { clear, em, h } from './ui/dom';
 import { brandMark, icons } from './ui/icons';
+import { PULSE_ONLY_NOTE } from './ui/pulse-only';
 
 type ScreenName = 'consent' | 'calibration' | 'call' | 'summary';
 
@@ -29,6 +30,8 @@ export class App implements Ctx {
   /** Camera session state as the SDK reports it, and whether any sample arrived yet. */
   private cameraState: 'on' | 'off' | 'starting' = 'off';
   private hasSample = false;
+  /** This camera session measures the pulse alone. Reset when the camera stops. */
+  pulseOnly = false;
 
   private readonly main = h('main', { class: 'main', id: 'main' });
   private readonly banner = h('div', { 'aria-live': 'assertive' });
@@ -211,7 +214,14 @@ export class App implements Ctx {
         this.overlay?.onSample(e.sample);
         break;
       case 'validation':
-        this.screen?.onHint?.(hintFor(e.code));
+        // In pulse-only mode the chest no longer matters, so don't ask to lean back.
+        this.screen?.onHint?.(
+          hintFor(this.pulseOnly && e.code === ValidationCode.kChestNotVisible ? ValidationCode.kOk : e.code),
+        );
+        break;
+      case 'mode':
+        this.setPulseOnly(e.mode === 'pulse');
+        if (this.pulseOnly) this.announce(`${PULSE_ONLY_NOTE}.`);
         break;
       case 'preview':
         this.screen?.onPreview?.(e);
@@ -249,11 +259,20 @@ export class App implements Ctx {
     const changed = on !== this.cameraOn;
     this.cameraOn = on;
     this.cameraState = state;
-    if (state === 'off') this.hasSample = false;
+    if (state === 'off') {
+      this.hasSample = false;
+      this.setPulseOnly(false);
+    }
     this.renderCameraBadge();
     this.stopBtn.hidden = state === 'off';
     if (on) this.clearBanner();
     if (changed) this.screen?.onCamera?.(on);
+  }
+
+  private setPulseOnly(on: boolean): void {
+    if (on === this.pulseOnly) return;
+    this.pulseOnly = on;
+    this.screen?.onPulseOnly?.(on);
   }
 
   /**

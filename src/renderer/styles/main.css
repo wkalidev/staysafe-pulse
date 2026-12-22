@@ -495,7 +495,7 @@ ul.clean li .em {
 
 .calib .selfview {
   /* Whole camera frame, never cropped: the box takes the frame's own shape. */
-  height: 250px;
+  height: 200px;
   width: auto;
   max-width: 100%;
   justify-self: center;
@@ -542,7 +542,7 @@ ul.clean li .em {
 
 .calib .side {
   display: grid;
-  gap: 18px;
+  gap: 14px;
   align-content: start;
 }
 
@@ -695,6 +695,28 @@ ul.clean li .em {
   transition:
     border-color 300ms var(--ease),
     background 300ms var(--ease);
+}
+
+.note-line {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(214, 240, 72, 0.35);
+  background: var(--lime-soft);
+  color: var(--text);
+  font-size: 15px;
+}
+
+.metric.off {
+  opacity: 0.55;
+}
+
+.metric.off .num,
+.metric.hero.breath.off .num {
+  text-shadow: none;
 }
 
 .hint.tip {

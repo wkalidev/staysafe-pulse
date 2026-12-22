@@ -4,6 +4,7 @@ import type { Ctx, ScreenHandle } from '../context';
 import { clear, em, h } from '../ui/dom';
 import { hintLine } from '../ui/hint';
 import { metricCard } from '../ui/metric';
+import { pulseOnlyNote, PULSE_ONLY_NOTE } from '../ui/pulse-only';
 import { progressRing } from '../ui/ring';
 import { selfView } from '../ui/selfview';
 
@@ -24,6 +25,8 @@ export function calibrationScreen(ctx: Ctx, seed?: CalibrationSeed): ScreenHandl
   const pulse = metricCard({ label: 'Pulse', icon: '💓', unit: 'bpm', color: '#D6F048', minSpan: 12 });
   const breath = metricCard({ label: 'Breathing', icon: '🌬️', unit: '/min', color: '#8FD3FF', decimals: 0, minSpan: 6 });
   const hint = hintLine('Look at the camera and breathe normally.');
+  const note = pulseOnlyNote(ctx.pulseOnly);
+  breath.setOff(ctx.pulseOnly, 'Not measured');
   const view = selfView(ctx.info.simulated);
   const side = h('div', { class: 'side' });
   const left = h('section', { class: 'card ring-card' });
@@ -46,7 +49,7 @@ export function calibrationScreen(ctx: Ctx, seed?: CalibrationSeed): ScreenHandl
       status,
     );
     clear(side);
-    side.append(view.el, live, hint.el, h('div', { class: 'row' }, restart));
+    side.append(view.el, live, note.el, hint.el, h('div', { class: 'row' }, restart));
   };
 
   const reset = () => {
@@ -129,7 +132,13 @@ export function calibrationScreen(ctx: Ctx, seed?: CalibrationSeed): ScreenHandl
           stat('Breathing', baseline.breathing == null ? '—' : `${Math.round(baseline.breathing)}`, '/min'),
         ),
         baseline.breathing == null
-          ? h('p', { class: 'faint' }, 'Breathing was hard to read, so alerts will use your pulse only.')
+          ? h(
+              'p',
+              { class: 'faint' },
+              ctx.pulseOnly
+                ? `${PULSE_ONLY_NOTE}. Alerts will use your pulse.`
+                : 'Breathing was hard to read, so alerts will use your pulse only.',
+            )
           : null,
         h('p', { class: 'muted' }, 'Next: keep this window next to your call. We will tell you if your pulse jumps.'),
       ),
@@ -171,6 +180,10 @@ export function calibrationScreen(ctx: Ctx, seed?: CalibrationSeed): ScreenHandl
     },
     onHint: (hnt) => hint.set(hnt),
     onPreview: (t) => view.draw(t),
+    onPulseOnly(on) {
+      note.set(on);
+      breath.setOff(on, 'Not measured');
+    },
     onCamera(on) {
       // A pause mid-calibration would skew the baseline, so start the window again.
       if (!on && !done) reset();
