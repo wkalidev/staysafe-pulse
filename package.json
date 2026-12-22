@@ -25,6 +25,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run --passWithNoTests",
     "test:watch": "vitest",
+    "test:e2e": "npm run build && tsx scripts/e2e-flags.ts",
     "check": "npm run lint && npm run typecheck && npm test",
     "screenshots": "npm run build && tsx scripts/screenshots.ts",
     "brand": "tsx scripts/make-brand.ts",
