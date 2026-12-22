@@ -70,6 +70,8 @@ describe('isReliable', () => {
   });
 });
 
+const NO_WARMUP = { ...DEFAULT_CONFIG, baselineWarmupMs: 0 };
+
 describe('computeBaseline', () => {
   it('takes the median of good samples and ignores low-confidence ones', () => {
     const samples = series(
@@ -78,7 +80,7 @@ describe('computeBaseline', () => {
       () => 15,
       (i) => (i % 9 === 0 ? 10 : 85), // ...but those spikes are low confidence
     );
-    const b = computeBaseline(samples);
+    const b = computeBaseline(samples, NO_WARMUP);
     expect(b.pulse).toBe(70);
     expect(b.breathing).toBe(15);
     expect(b.pulseCount).toBe(40);
@@ -91,7 +93,7 @@ describe('computeBaseline', () => {
 
   it('needs 5 stable pulse readings but only 2 stable breathing readings', () => {
     const samples = series(20, () => 72, () => 14, (i) => (i < 4 ? 80 : 5));
-    const b = computeBaseline(samples);
+    const b = computeBaseline(samples, NO_WARMUP);
     expect(b.pulse).toBeNull();
     expect(b.pulseCount).toBe(4);
     expect(b.breathing).toBe(14);
@@ -100,10 +102,28 @@ describe('computeBaseline', () => {
 
   it('calibrates on pulse only when fewer than 2 stable breathing readings arrive', () => {
     const samples = series(20, () => 72, (i) => (i === 3 ? 14 : null));
-    const b = computeBaseline(samples);
+    const b = computeBaseline(samples, NO_WARMUP);
     expect(b.pulse).toBe(72);
     expect(b.breathing).toBeNull();
     expect(b.breathingCount).toBe(1);
+  });
+
+  it('skips the first 5 s of steady readings, which run high on a real webcam', () => {
+    // Like a real session: 98-101 bpm for the first seconds, then about 76.
+    const samples = series(45, (i) => (i < 5 ? 100 : 76));
+    const b = computeBaseline(samples);
+    expect(b.pulse).toBe(76);
+    expect(b.pulseCount).toBe(40);
+    // Without the warm-up skip the same data would count the high readings too.
+    expect(computeBaseline(samples, NO_WARMUP).pulseCount).toBe(45);
+  });
+
+  it('starts the warm-up at the first steady reading, not at the first sample', () => {
+    // 10 s of unsteady readings first: those were never counted anyway.
+    const samples = series(40, (i) => (i < 15 ? 100 : 74), () => 14, (i) => (i < 10 ? 5 : 80));
+    const b = computeBaseline(samples);
+    expect(b.pulse).toBe(74);
+    expect(b.pulseCount).toBe(25);
   });
 });
 

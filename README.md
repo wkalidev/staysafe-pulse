@@ -148,7 +148,7 @@ A pure, deterministic module. Time comes only from the samples, so the same inpu
 
 | Rule | Default |
 | --- | --- |
-| Baseline | Median pulse and median breathing rate over 45 s from the first steady reading, ignoring low-confidence samples (pulse needs ≥ 5 steady readings, breathing ≥ 2; with fewer, calibration uses pulse only and says so) |
+| Baseline | Median pulse and median breathing rate over 45 s from the first steady reading, skipping the first 5 s (warm-up readings run high on a real webcam) and low-confidence samples (pulse needs ≥ 5 steady readings, breathing ≥ 2; with fewer, calibration uses pulse only and says so) |
 | Smoothing | The shown pulse and the alerts use the **median of the last 5 steady readings**, never a single reading. A gap of more than 5 s keeps the last value on screen, dimmed, marked *updating…* |
 | Pulse trigger | ≥ baseline **+15 bpm** (setting: 10 to 25) held for **10 s** |
 | Breathing trigger | ≥ baseline **+30%** held for **10 s** |

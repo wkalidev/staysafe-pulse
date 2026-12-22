@@ -70,6 +70,11 @@ export interface PressureConfig {
   minBaselineSamples: number;
   /** Minimum stable breathing readings for the breathing baseline. Breathing comes much more rarely. */
   minBreathingBaselineSamples: number;
+  /**
+   * Calibration ignores readings from the first this-many ms after the first
+   * steady pulse reading: on a real webcam those warm-up readings run high.
+   */
+  baselineWarmupMs: number;
   /** Alerts and the displayed pulse use the median of this many recent stable readings. */
   pulseSmoothingWindow: number;
 }
@@ -93,6 +98,7 @@ export const DEFAULT_CONFIG: Readonly<PressureConfig> = Object.freeze({
   minBreathingConfidence: 45,
   minBaselineSamples: 5,
   minBreathingBaselineSamples: 2,
+  baselineWarmupMs: 5_000,
   pulseSmoothingWindow: 5,
 });
 
@@ -115,12 +121,19 @@ export function computeBaseline(
   samples: readonly VitalSample[],
   config: Pick<
     PressureConfig,
-    'minPulseConfidence' | 'minBreathingConfidence' | 'minBaselineSamples' | 'minBreathingBaselineSamples'
+    | 'minPulseConfidence'
+    | 'minBreathingConfidence'
+    | 'minBaselineSamples'
+    | 'minBreathingBaselineSamples'
+    | 'baselineWarmupMs'
   > = DEFAULT_CONFIG,
 ): Baseline {
   const pulses: number[] = [];
   const breaths: number[] = [];
+  const firstSteady = samples.find((s) => isReliable(s.pulse, config.minPulseConfidence))?.t;
+  const warmupEnd = firstSteady == null ? Number.NEGATIVE_INFINITY : firstSteady + config.baselineWarmupMs;
   for (const s of samples) {
+    if (s.t < warmupEnd) continue;
     if (isReliable(s.pulse, config.minPulseConfidence)) pulses.push(s.pulse.value);
     if (isReliable(s.breathing, config.minBreathingConfidence)) breaths.push(s.breathing.value);
   }
